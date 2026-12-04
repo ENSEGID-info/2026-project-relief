@@ -1,3 +1,7 @@
-def calculer_minimum(donnees):
-    """Exemple : renvoie la plus petite valeur d'une liste."""
-    return min(donnees)
+#Martin BERTHET#
+
+def oogoog(n):
+    if n==2:
+        return 2
+    else:
+        return n*oogoog(n-1)
