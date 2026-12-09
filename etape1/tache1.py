@@ -39,7 +39,7 @@ def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray) -> gp
         Returns
         -------
         reseau_hydrographique : gpd.GeoDataFrame
-                Lignes du réseau (Lambert 93), colonnes id et longueur_m.
+                Lignes du réseau (Lambert 93), colonnes id et longueur_reseau.
         """
         tableau = np.asarray(tableau_classement_seuil, dtype=float)
         seuil_m2 = tableau[np.argmin(tableau[:, 0]), 1]
@@ -51,9 +51,9 @@ def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray) -> gp
         reseau_hydrographique = reseau.to_geodataframe()
         reseau_hydrographique = reseau_hydrographique.set_crs("EPSG:2154", allow_override=True)
         reseau_hydrographique["id"] = np.arange(len(reseau_hydrographique))
-        reseau_hydrographique["longueur_m"] = reseau_hydrographique.geometry.length
+        reseau_hydrographique["longueur_reseau"] = reseau_hydrographique.geometry.length
     
-        return reseau_hydrographique[["id", "longueur_m", "geometry"]]
+        return reseau_hydrographique[["id", "longueur_reseau", "geometry"]]
 
 
 def construction_figure(tableau_classement_seuil: np.ndarray, longueur_topage : float) -> plt.Figure
