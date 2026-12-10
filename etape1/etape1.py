@@ -5,16 +5,19 @@ Renommez tache1.py, tache2.py, tache3.py selon ce qu'ils font,
 et mettez à jour les imports ci-dessous.
 """
 
-from .tache1 import lire_donnees
-from .tache2 import nettoyer
-from .tache3 import trier
+#from .tache1 import determination_aire_drainee, extraire_reseau
+from .tache2 import mnt
+#from .tache3 import trier
 
 
 def etape1_main():
     """Exécute l'étape 1 et renvoie les données préparées."""
     print("Exécution de l'étape 1...")
-    donnees = lire_donnees()
-    donnees = nettoyer(donnees)
-    donnees = trier(donnees)
-    print("Données préparées : " + str(donnees))
-    return donnees
+    dossier_dalles = "H:\\TD_info\donnees\\donnees_originales\\DEM\\DEM\\RGEALTI_2-0_5M_ASC_LAMB93-IGN69_D064_2021-04-19\\RGEALTI\\1_DONNEES_LIVRAISON_2021-10-00009"
+    chemin_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
+    chemin_mnt = "H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\mnt_test1.tif"
+    mnt(dossier_dalles, chemin_bassin, chemin_mnt)
+
+    return
+
+etape1_main()
