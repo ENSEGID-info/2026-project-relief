@@ -20,7 +20,7 @@ def tab_troncon(calcul_ordres, calculer_altitudes, calculer_longueur_reseau):
                       
 
     
-def carte_ordres_Strahler(tab_troncon: pandas, chemin_mnt : str) -> tt.GridObject :
+"def carte_ordres_Strahler(tab_troncon: pandas, chemin_mnt : str) -> tt.GridObject :"
     """Creer une carte avec les ordres de Strahler 
     
     parameters
@@ -34,4 +34,3 @@ def carte_ordres_Strahler(tab_troncon: pandas, chemin_mnt : str) -> tt.GridObjec
         Une carte colorée par tronçons selon l'ordre de Strahler
         
     """
-pass
