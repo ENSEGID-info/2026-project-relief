@@ -4,7 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt 
 
 
-def determination_aire_drainee(chemin_mnt: str) -> str 
+def determination_aire_drainee(chemin_mnt: str):
         """Déterminer l’aire drainée
         Parameters
         ----------
@@ -15,20 +15,20 @@ def determination_aire_drainee(chemin_mnt: str) -> str
         chemin_grille_aire_drainee : str
                 chemin d'accès du fichier "grille aire drainée" (GeoTIFF, Lambert 93)
         """
-    mnt = ttb.read_tif(chemin_mnt)
-    ecoulement = ttb.FlowObject(mnt)
+        mnt = ttb.read_tif(chemin_mnt)
+        ecoulement = ttb.FlowObject(mnt)
+        grille_aire = ecoulement.flow_accumulation()
+        grille_aire.z = grille_aire.z * mnt.cellsize ** 2
+        grille_aire.z[np.isnan(mnt.z)] = np.nan
+    
+        base, _ = os.path.splitext(chemin_mnt)
+        chemin_grille_aire_drainee = base + "_aire_drainee.tif"
+        ttb.write_tif(grille_aire, chemin_grille_aire_drainee)
 
-    grille_aire = ecoulement.flow_accumulation()
-    grille_aire.z = grille_aire.z * mnt.cellsize ** 2
-    grille_aire.z[np.isnan(mnt.z)] = np.nan
+        return chemin_grille_aire_drainee
 
-    base, _ = os.path.splitext(chemin_mnt)
-    chemin_grille_aire_drainee = base + "_aire_drainee.tif"
-    ttb.write_tif(grille_aire, chemin_grille_aire_drainee)
 
-    return chemin_grille_aire_drainee
-
-def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray) -> gpd.GeoDataFrame
+def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray):
         """Extrait le premier seuil d'aire drainée de "tableau_classement_seuil" et le réseau hydrographique d'un MNT.
         Parameters
         ----------
@@ -56,7 +56,7 @@ def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray) -> gp
         return reseau_hydrographique[["id", "longueur_reseau", "geometry"]]
 
 
-def construction_figure(tableau_classement_seuil: np.ndarray, longueur_topage : float) -> plt.Figure
+def construction_figure(tableau_classement_seuil: np.ndarray, longueur_topage : float):
         """ Réaliser une figure montrant comment la longueur totale du réseau varie avec le seuil d’aire drainée, superposée avec la droite de référence de BD TOPAGE
         Parameters
         ----------
@@ -67,32 +67,33 @@ def construction_figure(tableau_classement_seuil: np.ndarray, longueur_topage : 
         figure1 : plt.Figure
                 figure montrant comment la longueur totale du réseau varie avec le seuil d’aire drainée, superposée avec la droite de référence de BD TOPAGE
         """
-    tableau = np.asarray(tableau_classement_seuil, dtype=float)
-    ordre = np.argsort(tableau[:, 1])
-    seuils = tableau[ordre, 1]
-    longueurs_km = tableau[ordre, 2] / 1000
-    valide = longueurs_km > 0
+        tableau = np.asarray(tableau_classement_seuil, dtype=float)
+        ordre = np.argsort(tableau[:, 1])
+        seuils = tableau[ordre, 1]
+        longueurs_km = tableau[ordre, 2] / 1000
+        valide = longueurs_km > 0
 
-    premier = tableau[np.argmin(tableau[:, 0])]
-    seuil_retenu = f"{premier[1]:,.0f}".replace(",", " ")
+        premier = tableau[np.argmin(tableau[:, 0])]
+        seuil_retenu = f"{premier[1]:,.0f}".replace(",", " ")
 
-    figure1, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(seuils[valide], longueurs_km[valide], "o-", label="Réseau extrait du MNT")
-    ax.axhline(longueur_topage / 1000, color="red", linestyle="--", label="BD TOPAGE")
-    ax.plot(premier[1], premier[2] / 1000, "k*", markersize=15,
+        figure1, ax = plt.subplots(figsize=(8, 5))
+        ax.plot(seuils[valide], longueurs_km[valide], "o-", label="Réseau extrait du MNT")
+        ax.axhline(longueur_topage / 1000, color="red", linestyle="--", label="BD TOPAGE")
+        ax.plot(premier[1], premier[2] / 1000, "k*", markersize=15,
             label=f"Seuil retenu : {seuil_retenu} m²")
 
-    ax.set_xscale("log")
-    ax.set_yscale("log")
-    ax.set_xlabel("Seuil d'aire drainée (m²)")
-    ax.set_ylabel("Longueur totale du réseau (km)")
-    ax.set_title("Longueur du réseau selon le seuil d'aire drainée")
-    ax.grid(True, which="both", alpha=0.3)
-    ax.legend()
-    figure1.tight_layout()
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_xlabel("Seuil d'aire drainée (m²)")
+        ax.set_ylabel("Longueur totale du réseau (km)")
+        ax.set_title("Longueur du réseau selon le seuil d'aire drainée")
+        ax.grid(True, which="both", alpha=0.3)
+        ax.legend()
+        figure1.tight_layout()
 
-    return figure1
-
+        return figure1
+    
 figure1.savefig("figure1.png", dpi=200)
+determination_aire_drainee()
 
-chemin_bassin_versant = "H:\\TD_info\\donnees\\bassins_versants.shp"
+
