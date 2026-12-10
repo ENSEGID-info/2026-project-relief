@@ -5,32 +5,48 @@ import geopandas as gpd
 import pandas as pd 
 import numpy as np 
 import rasterio as ra
-import topotoolbox as tt 
+import topotoolbox as ttb
 
-def tab_troncon(calcul_ordres, calculer_altitudes, calculer_longueur_reseau):
+def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray):
+        tableau = np.asarray(tableau_classement_seuil, dtype=float)
+        seuil_m2 = tableau[np.argmin(tableau[:, 0]), 1]
+    
+        mnt = ttb.read_tif(chemin_mnt)
+        ecoulement = ttb.FlowObject(mnt)
+        reseau = ttb.StreamObject(ecoulement, units="m2", threshold=seuil_m2)
+    
+        reseau_hydrographique = reseau.to_geodataframe()
+        reseau_hydrographique = reseau_hydrographique.set_crs("EPSG:2154", allow_override=True)
+        reseau_hydrographique["id"] = np.arange(len(reseau_hydrographique))
+        reseau_hydrographique["longueur_reseau"] = reseau_hydrographique.geometry.length
+    
+        return (reseau_hydrographique[["id", "longueur_reseau", "geometry"]])
+
+
+def tab_troncon(reseau_hydrographique, calcul_ordres, chemin_mnt):
     lignes=[]
-    for index, troncon in reseau_hydrographique.iterrows():
-        alt_max, alt_min = calculer_altitudes(troncon.geometry)
-        longueur=troncon.geometry.lenght
-        pente = (alt_max-alt_min)/longueur if longueur > 0 else np.nan
-        lignes.append({"longueur": longueur, "pente": pente})
-    tab=pd.Data.Frame(lignes, index=reseau_hydrographique.index)
-    tab["ordre_strahler"]=calcul_ordres(reseau_hydrographique)
-    return tab
+    with ra.open(chemin_mnt) as mnt:
+        for _, troncon in reseau_hydrographique.iterrows():
+            geom=troncon.geometry
+            amont=geom.coords[0][:2]
+            aval=geom.coords[-1][:2]
+            alt_amont, alt_aval = [v[0]for v in mnt.sample([amont, aval])]
+            longueur=geom.length
+            pente=(alt_amont - alt_aval)/longueur if longueur>0 else np.nan
+            lignes.append({"id":troncon["id"],"longueur_m":longueur, "pente_m_m":pente})
+    tab=pd.Data.Frame(lignes)
+    ordres=calcul_ordres(reseau_hydrographique)
+    tab["ordre_strahler"]=ordres["ordre_strahler"].values
+    return tab[["id", "ordre_strahler", "longueur_m", "pente_m_m"]]
                       
 
-    
-"def carte_ordres_Strahler(tab_troncon: pandas, chemin_mnt : str) -> tt.GridObject :"
-    """Creer une carte avec les ordres de Strahler 
-    
-    parameters
-    tab_troncon : pd.DataFrame
-        Extraire données d'ordre de Strahler
-    chemin_mnt : str
-        Sert de support pour repasser les ordres de Strahler
-        
-    returns
-    carte_ordres_Strahler : tt.Grid0bject
-        Une carte colorée par tronçons selon l'ordre de Strahler
-        
-    """
+def fake_ordres(reseau):
+    r=reseau.copy()
+    r["ordre_strahler"]=1
+    return r
+
+if __name__ == "__main__":
+    reseau=extraire_reseau("mnt.tif", np.array([[0,1000]]))
+    tab=tab_troncon(reseau, "mnt.tif", fake_ordres)
+    print(tab.head())
+    tab.to_csv("tableau_troncons.csv", index=False)
