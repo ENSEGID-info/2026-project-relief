@@ -1,20 +1,26 @@
 #Freia CHERIT*
 #Extraction des données de tronçons de cours d’eau et carte des ordres de Strahler#
 
-def tab_troncon(chemin_csv_ossau #OU# chemin_csv_haute_soule : pandas) -> pd.DataFrame
-    """Generer un tableau par tronçon à partir du tableau sur les bassins
+import geopandas as gpd 
+import pandas as pd 
+import numpy as np 
+import rasterio as ra
+import topotoolbox as tt 
+
+def tab_troncon(calcul_ordres, calculer_altitudes, calculer_longueur_reseau):
+    lignes=[]
+    for index, troncon in reseau_hydrographique.iterrows():
+        alt_max, alt_min = calculer_altitudes(troncon.geometry)
+        longueur=troncon.geometry.lenght
+        pente = (alt_max-alt_min)/longueur if longueur > 0 else np.nan
+        lignes.append({"longueur": longueur, "pente": pente})
+    tab=pd.Data.Frame(lignes, index=reseau_hydrographique.index)
+    tab["ordre_strahler"]=calcul_ordres(reseau_hydrographique)
+    return tab
+                      
+
     
-    parameters
-    tab_donnees_bassins : pandas
-        Tableau avec toutes les données, à extraire par tronçon 
-        
-    returns
-    tab_troncon : pd.DataFrame
-        Tableau par tronçon pour ordre_Strahler, longueur, pente
-    """
-pass
-    
-def carte_ordres_Strahler(tab_troncon: pandas, chemin_mnt : str) -> tt.GridObject :
+"def carte_ordres_Strahler(tab_troncon: pandas, chemin_mnt : str) -> tt.GridObject :"
     """Creer une carte avec les ordres de Strahler 
     
     parameters
@@ -28,4 +34,3 @@ def carte_ordres_Strahler(tab_troncon: pandas, chemin_mnt : str) -> tt.GridObjec
         Une carte colorée par tronçons selon l'ordre de Strahler
         
     """
-pass
