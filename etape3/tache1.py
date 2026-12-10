@@ -47,6 +47,7 @@ def tableau_comparatif(chemin_csv_ossau: str,chemin_csv_haute_soule: str) -> pd.
     print(tableau)
     return tableau
 
+
 tableau_comparatif("ossau_t.csv", "haute_soule_t.csv") #Il faudra écrire le chemin des tableaux 
 
 # 12. Courbes hypsométriques
