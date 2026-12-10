@@ -26,9 +26,11 @@ def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) ->
         Longueur totale du réseau de référence BD TOPAGE sur le bassin (en m)
     """
     contour_bassin=gpd.read_file(chemin_contour_bassin)
+    contour_epsg4326 = contour_bassin.to_crs(epsg=4326)
     print("je suis là1")
     # Lecture du réseau BD TOPAGE (lignes des cours d'eau)
-    topage = gpd.read_file(chemin_BD_TOPAGE,mask=contour_bassin.union_all())
+    topage = gpd.read_file(chemin_BD_TOPAGE,mask=contour_epsg4326.union_all())
+    print (topage)
     
     print("je suis là1")
     # Tout passer en Lambert 93 pour que les longueurs soient en mètres
@@ -41,7 +43,7 @@ def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) ->
     # Ne garder que les tronçons situés dans le bassin (découpés au contour)
     topage_bassin = gpd.clip(topage, contour)
     topage_bassin = topage_bassin[~topage_bassin.geometry.is_empty]
-    
+    print(topage_bassin)
     print("je suis là1")
 
     # Somme des longueurs (m)
