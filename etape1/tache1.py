@@ -93,5 +93,6 @@ def construction_figure(tableau_classement_seuil: np.ndarray, longueur_topage : 
 
     return figure1
 
+figure1.savefig("figure1.png", dpi=200)
 
 chemin_bassin_versant = "H:\\TD_info\\donnees\\bassins_versants.shp"
