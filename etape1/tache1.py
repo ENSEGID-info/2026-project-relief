@@ -1,7 +1,9 @@
 #Deaglan
-import geopandas as gpd 
-import numpy as np 
-import matplotlib.pyplot as plt 
+import os
+import geopandas as gpd
+import matplotlib.pyplot as plt
+import numpy as np
+import topotoolbox as ttb
 
 
 def determination_aire_drainee(chemin_mnt: str):
