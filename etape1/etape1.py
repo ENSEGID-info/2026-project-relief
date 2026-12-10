@@ -5,7 +5,7 @@ Renommez tache1.py, tache2.py, tache3.py selon ce qu'ils font,
 et mettez à jour les imports ci-dessous.
 """
 
-#from .tache1 import determination_aire_drainee, extraire_reseau
+from .tache1 import determination_aire_drainee, extraire_reseau, construction_figure
 from .tache2 import mnt
 #from .tache3 import trier
 
@@ -21,3 +21,11 @@ def etape1_main():
     return
 
 etape1_main()
+
+
+
+#Pour executer tous les fichiers taches de étape1 :
+"""
+%cd H:\TD_info\2026-project-relief
+%run -m etape1.etape1
+"""
