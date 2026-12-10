@@ -8,6 +8,7 @@ import rasterio
 from rasterio.merge import merge
 from rasterio.mask import mask 
 
+ 
 def mnt(dossier_dalles: str, 
         chemin_bassin: str, 
         chemin_mnt: str) -> str:
@@ -28,8 +29,8 @@ def mnt(dossier_dalles: str,
         chemin du GeoTIFF créé -> localisation du MNT
     """
     
-    # 1) Leer el shapefile (una vez, al principio)
-    bassin = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")
+   
+    
     #creation du rectangle correspondant au bassin versant 
     emprise= box(*bassin.total_bounds )
     #choix de dalles qui sont a l interieur du bassin versant
@@ -48,9 +49,46 @@ def mnt(dossier_dalles: str,
             dst.write(z)
      
     return chemin_mnt 
+def decouper(chemin_mnt: str, chemin_bassin:str, chemin_decoupe: str) -> str:
+    """Découper le MNT selon le contour du bassin.
 
-dossier_dalles = "H:\\TD_info\donnees\\Donnees_Projets_Info_1A\\DEM\\DEM\\RGEALTI_2-0_5M_ASC_LAMB93-IGN69_D064_2021-04-19\\RGEALTI\\1_DONNEES_LIVRAISON_2021-10-00009"
-chemin_bassin = "H:\\TD_info\\donnees\\Donnees_Projets_Info_1A\\bassins_versants.shp"
-chemin_mnt = "H:\\TD_info\\donnees\\Donnees_Projets_Info_1A\\mnt_test1.tif"
-mnt(dossier_dalles, chemin_bassin, chemin_mnt)
+    Parameters
+    ----------
+    chemin_mnt: str
+        GeoTIFF du MNT assemblé
+    bassin: str
+        chemin pour aller contour du bassin (Lambert 93)
+    chemin_decoupe: str
+        chemin du GeoTIFF découpé à créer
 
+    Returns
+    ----------
+    chemin_decoupe: str
+        chemin du GeoTIFF découpé -> MNT final du bassin
+    """
+    with rasterio.open(chemin_mnt) as src:
+         z, transform = mask (src, bassin.geometry , crop=True , nodata=src.nodata)
+         nodata=src.nodata
+         dtype=src.dtypes[0]
+         crs=src.crs
+
+    with rasterio.open(chemin_decoupe, "w", driver="GTiff", height=z.shape[1],width=z.shape[2],count=1,dtype=dtype,crs=crs,transform=transform,nodata=nodata) as dst:
+        dst.write(z)
+
+    return chemin_decoupe
+dossier_dalles = "H:\\TD_info\donnees\\donnees_originales\\DEM\\DEM\\RGEALTI_2-0_5M_ASC_LAMB93-IGN69_D064_2021-04-19\\RGEALTI\\1_DONNEES_LIVRAISON_2021-10-00009"
+chemin_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
+# 1) Lire le shapefile (une fois, au debut)
+bassin = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")
+ 
+ # 2)separer les bassins 
+hautesaoule = bassin[bassin["vallee"] == "Haute-Soule"]
+ossau=bassin[bassin["vallee"] == "Ossau"]
+# mnt
+sortie_commun = "H:\\TD_info\\donnees\\donnees_calculees\\"
+mnt_ossau=mnt(dossier_dalles, ossau , sortie_commun+"mnt_ossautest.tif")
+mnt_saoule=mnt(dossier_dalles, hautesaoule , sortie_commun+"mnt_saouletest.tif")
+mnt_coupee_ossau=decouper(mnt_ossau,ossau,sortie_commun+"mnt_ossaucuttest.tif")
+mnt_coupee_saoule=decouper(mnt_saoule,hautesaoule,sortie_commun+"mnt_saoulecuttest.tif")
+
+ 
