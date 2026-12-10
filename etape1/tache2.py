@@ -10,9 +10,8 @@ from rasterio.mask import mask
 
  
 def mnt(dossier_dalles: str, 
-        chemin_bassin: str, 
-        chemin_mnt: str) -> str:
-    """Créer le MNT d'un bassin : assembler les dalles RGE ALTI 5 m.
+        chemin_bassin: str,vallee:str, chemin_mnt: str) -> str:
+    """Créer le MNT d'un bassin par valéle : assembler les dalles RGE ALTI 5 m.
     asc rasterio, créer tiff, remplissage tool box 
     Parameters
     ----------
@@ -22,6 +21,8 @@ def mnt(dossier_dalles: str,
         contour du bassin (une seule ligne, Lambert 93)
     chemin_mnt: str
         chemin du GeoTIFF à créer
+    vallee: str
+        nom du vallee, soil ossau soit hautesaoule
 
     Returns
     ----------
@@ -29,7 +30,9 @@ def mnt(dossier_dalles: str,
         chemin du GeoTIFF créé -> localisation du MNT
     """
     
-   
+    # 1) Lire le shapefile (une fois, au debut)
+    bassins = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")
+    bassin= bassins[bassins["vallee"]==vallee]
     
     #creation du rectangle correspondant au bassin versant 
     emprise= box(*bassin.total_bounds )
@@ -78,9 +81,7 @@ def decouper(chemin_mnt: str, chemin_bassin:str, chemin_decoupe: str) -> str:
     return chemin_decoupe
 dossier_dalles = "H:\\TD_info\donnees\\donnees_originales\\DEM\\DEM\\RGEALTI_2-0_5M_ASC_LAMB93-IGN69_D064_2021-04-19\\RGEALTI\\1_DONNEES_LIVRAISON_2021-10-00009"
 chemin_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
-# 1) Lire le shapefile (une fois, au debut)
-bassin = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")
- 
+
  # 2)separer les bassins 
 hautesaoule = bassin[bassin["vallee"] == "Haute-Soule"]
 ossau=bassin[bassin["vallee"] == "Ossau"]
