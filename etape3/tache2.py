@@ -4,6 +4,7 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 import networkx as nx
 import rasterio
+from rasterio.features import rasterize
 from shapely.ops import linemerge
 
 # 10. Profils en long des cours d'eau principaux
@@ -85,8 +86,7 @@ def tracer_profils_en_long(profils: dict[str, pd.DataFrame], chemin_figure: str)
 
 # 11. Pente et aire drainée
 
-def calculer_pente_aire(reseau_hydrographique: gpd.GeoDataFrame, chemin_mnt: str,
-                        chemin_grille_aire_drainee: str) -> pd.DataFrame:
+def calculer_pente_aire(reseau_hydrographique: gpd.GeoDataFrame, chemin_mnt: str,chemin_grille_aire_drainee: str) -> pd.DataFrame:
     """Calcule la pente et l'aire drainée de chaque pixel du réseau.
 
     L'aire drainée n'est pas recalculée : elle est lue dans la grille
@@ -113,6 +113,19 @@ def calculer_pente_aire(reseau_hydrographique: gpd.GeoDataFrame, chemin_mnt: str
         Une ligne par pixel du réseau, colonnes aire_drainee (m2) et pente
         (sans unité, en m/m).
     """
+    with rasterio.open(chemin_mnt) as mnt, rasterio.open(chemin_grille_aire_drainee) as grille:
+        if grille.shape != mnt.shape or not np.allclose(grille.bounds, mnt.bounds):
+            raise ValueError("La grille d'aire drainée n'est pas sur la même grille que le MNT.")
+        z = mnt.read(1, masked=True).astype(float).filled(np.nan)  # lit la bande 1 du MNT, convertit en flottants, et remplace les pixels sans données par NaN
+        aire = grille.read(1)
+
+        dz_dy, dz_dx = np.gradient(z, mnt.res[0])  # variation d'altitude par mètre selon y (lignes) puis x (colonnes), avec un pas = taille du pixel
+        pente = np.hypot(dz_dx, dz_dy)  # norme du gradient : racine de dz_dx² + dz_dy²
+
+        sur_reseau = rasterize(reseau_hydrographique.geometry, out_shape=z.shape,transform=mnt.transform, dtype="uint8").astype(bool)  # dessine les lignes du réseau sur une grille de même forme que le MNT (1 sur le réseau, 0 ailleurs), puis convertit en booléens
+
+    tableau = pd.DataFrame({"aire_drainee": aire[sur_reseau], "pente": pente[sur_reseau]})  # ne garde que les valeurs d'aire et de pente aux pixels du réseau
+    return tableau[(tableau > 0).all(axis=1)].reset_index(drop=True)  # > 0 pour pouvoir passer en log : garde les lignes où les deux valeurs sont > 0 (les NaN sont aussi écartés), et renumérote les lignes de 0 à n-1
 
 
 def tracer_pente_aire(donnees: dict[str, pd.DataFrame], chemin_figure2: str) -> plt.Figure:
@@ -139,7 +152,7 @@ def tracer_pente_aire(donnees: dict[str, pd.DataFrame], chemin_figure2: str) -> 
     fig.savefig(chemin_figure2, bbox_inches="tight")
     return fig
 
-#Fonction rassemblant tout pour faire les graphiques
+# Fonction rassemblant tout pour faire les graphiques
 
 def produire_figures(reseaux: dict[str, gpd.GeoDataFrame], chemins_mnt: dict[str, str],
                      chemins_aire: dict[str, str], dossier_sortie: str = ".") -> None:
