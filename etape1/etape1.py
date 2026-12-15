@@ -6,7 +6,7 @@ et mettez à jour les imports ci-dessous.
 """
 
 from .tache1 import determination_aire_drainee, extraire_reseau, construction_figure
-from .tache2 import mnt
+from .tache2 import mnt, decouper
 #from .tache3 import trier
 
 
