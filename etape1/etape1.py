@@ -21,13 +21,15 @@ def etape1_main():
     chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
     chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
     calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
-    fct_classement_seuil(grille_aire_drainee, longueur_topage, seuils: np.ndarray = None)
+    fct_classement_seuil(grille_aire_drainee, longueur_topage)
     dossier_sortie = r"H:\TD_info\donnees\donnees_calculees"
     nom_mnt = os.path.splitext(os.path.basename(chemin_mnt))[0]
     chemin_grille_aire_drainee = os.path.join(dossier_sortie, nom_mnt + "_aire_drainee.tif")
     determination_aire_drainee(chemin_mnt)
     extraire_reseau(chemin_mnt, tableau_classement_seuil)
-    
+    construction_figure(tableau_classement_seuil, longueur_topage)
+    figure1 = construction_figure(tableau_classement_seuil, longueur_topage)
+    figure1.savefig("figure1.png", dpi=200)
         
     return etape1_main()
 
