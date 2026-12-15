@@ -4,9 +4,8 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 import rasterio
 
-# ---------------------------------------------------------------------------
 # 10. Profils en long des cours d'eau principaux
-# ---------------------------------------------------------------------------
+
 
 def extraire_profil_principal(reseau_hydrographique: gpd.GeoDataFrame, chemin_mnt: str) -> pd.DataFrame:
     """Extrait le profil en long du cours d'eau principal d'un bassin.
@@ -53,17 +52,15 @@ def tracer_profils_en_long(profils: dict[str, pd.DataFrame], chemin_figure: str)
         une courbe par vallée.
     """
     fig, ax = plt.subplots()
-    for nom, profil in profils.items():
-        ax.plot(profil["distance_exutoire"] / 1000, profil["altitude"], label=nom)
+    for nom, profil in profils.items():  # parcourt chaque bassin : son nom et son profil
+        ax.plot(profil["distance_exutoire"] / 1000, profil["altitude"], label=nom)  # trace altitude en fonction de la distance (convertie de m en km), étiquetée avec le nom du bassin
     ax.set(xlabel="Distance à l'exutoire (km)", ylabel="Altitude (m)")
     ax.legend()
-    fig.savefig(chemin_figure, bbox_inches="tight")
+    fig.savefig(chemin_figure, bbox_inches="tight")  # enregistre l'image en PNG, en rognant les marges inutiles
     return fig
 
 
-# ---------------------------------------------------------------------------
 # 11. Pente et aire drainée
-# ---------------------------------------------------------------------------
 
 def calculer_pente_aire(reseau_hydrographique: gpd.GeoDataFrame, chemin_mnt: str,
                         chemin_grille_aire_drainee: str) -> pd.DataFrame:
@@ -95,7 +92,7 @@ def calculer_pente_aire(reseau_hydrographique: gpd.GeoDataFrame, chemin_mnt: str
     """
 
 
-def tracer_pente_aire(donnees: dict[str, pd.DataFrame], chemin_figure: str) -> plt.Figure:
+def tracer_pente_aire(donnees: dict[str, pd.DataFrame], chemin_figure2: str) -> plt.Figure:
     """Trace la pente en fonction de l'aire drainée, en échelles log.
 
     Parameters
@@ -116,5 +113,28 @@ def tracer_pente_aire(donnees: dict[str, pd.DataFrame], chemin_figure: str) -> p
         ax.loglog(tableau["aire_drainee"], tableau["pente"], ".", markersize=3)
         ax.set(title=nom, xlabel="Aire drainée (m²)")
     axes[0][0].set_ylabel("Pente (m/m)")
-    fig.savefig(chemin_figure, bbox_inches="tight")
+    fig.savefig(chemin_figure2, bbox_inches="tight")
     return fig
+
+#Fonction rassemblant tout pour faire les graphiques
+
+def produire_figures(reseaux: dict[str, gpd.GeoDataFrame], chemins_mnt: dict[str, str],
+                     chemins_aire: dict[str, str], dossier_sortie: str = ".") -> None:
+    """Calcule puis trace les profils en long et les relations pente-aire.
+
+    Parameters
+    ----------
+    reseaux : dict[str, gpd.GeoDataFrame]
+        Clé = nom du bassin ("Ossau", "Haute-Soule"), valeur = réseau du bassin.
+    chemins_mnt : dict[str, str]
+        Clé = nom du bassin, valeur = chemin du MNT du bassin.
+    chemins_aire : dict[str, str]
+        Clé = nom du bassin, valeur = chemin de la grille d'aire drainée.
+    dossier_sortie : str
+        Dossier où enregistrer les deux figures PNG.
+    """
+    profils = {nom: extraire_profil_principal(reseaux[nom], chemins_mnt[nom]) for nom in reseaux}  # section 10 : un profil (DataFrame) par bassin, rangé dans un dict
+    tracer_profils_en_long(profils, f"{dossier_sortie}/profils_en_long.png")  # trace les profils superposés et enregistre la figure
+
+    donnees = {nom: calculer_pente_aire(reseaux[nom], chemins_mnt[nom], chemins_aire[nom]) for nom in reseaux}  # section 11 : un tableau aire/pente par bassin, rangé dans un dict
+    tracer_pente_aire(donnees, f"{dossier_sortie}/pente_aire.png")  # trace un panneau par bassin et enregistre la figure
