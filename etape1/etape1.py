@@ -6,8 +6,8 @@ et mettez à jour les imports ci-dessous.
 """
 
 from .tache1 import determination_aire_drainee, extraire_reseau, construction_figure
-from .tache2 import mnt
-#from .tache3 import trier
+from .tache2 import mnt, decouper
+from .tache3 import calcul_longueur_topage, fct_classement_seuil
 
 
 def etape1_main():

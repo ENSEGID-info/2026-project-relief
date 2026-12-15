@@ -11,9 +11,6 @@ def lire_bassin(chemin_bassin: str, vallee: str) -> gpd.GeoDataFrame:
     """Lire le shapefile et garder uniquement la vallée demandée (Lambert 93)."""
     bassins = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")
     bassin = bassins[bassins["vallee"] == vallee]
-    if len(bassin) == 0:
-        raise ValueError(f"Aucun bassin pour vallee = {vallee!r}. "
-                         f"Valeurs possibles : {list(bassins['vallee'].unique())}")
     return bassin
 
 
@@ -49,8 +46,7 @@ def mnt(dossier_dalles: str, chemin_bassin: str, vallee: str, chemin_mnt: str) -
             if box(*src.bounds).intersects(emprise):
                 fichiers.append(f)
     if len(fichiers) == 0:
-        raise ValueError("Aucune dalle ne touche le bassin : vérifier dossier_dalles")
-    print(vallee, ":", len(fichiers), "dalles retenues")
+        raise ValueError("Aucune dalle ne touche le bassin ")
 
     # 4) assembler les dalles
     sources = [rasterio.open(f) for f in fichiers]
