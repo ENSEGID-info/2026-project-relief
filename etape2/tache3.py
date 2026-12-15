@@ -40,15 +40,18 @@ def tab_troncon(reseau_hydrographique, calcul_ordres, chemin_mnt):
     return tab[["id", "ordre_strahler", "longueur_m", "pente_m_m"]]
                       
 
-def fake_ordres(reseau):
-    r=reseau.copy()
-    r["ordre_strahler"]=1
-    return r
 
 if __name__ == "__main__":
-    chemin= r"H:\TD_info\donnees\Relief\donnees_fausses\sorties_SG1\mnt_haute_soule.tif"
-    reseau=extraire_reseau(chemin, np.array([[0,1000]]))
-    tab=tab_troncon(reseau, fake_ordres, chemin)
-    print(tab.head())
-    tab.to_csv("tableau_troncons.csv", index=False)
+    mnts={"Ossau": r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_ossaucuttest.tif",
+          "Haute-Soule": r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_saoulecuttest.tif"}
+    tableaux=[]
+    for nom,chemin in mnts.items():
+        reseau=extraire_reseau(chemin, np.array([[0,1000]]))
+        tab=tab_troncon(reseau, calcul_ordres, chemin)
+        tab["vallée"]=nom
+        tableaux.append(tab)
+    
+    tab_final= pd.concat(tableaux, ignore_index=True)
+    print(tab_final.groupby("vallée").size())
+    tab_final.to_csv("tableau_troncons.csv", index=False)
     

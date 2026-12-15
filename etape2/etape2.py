@@ -6,7 +6,7 @@ et mettez à jour les imports ci-dessous.
 """
 
 from .tache1 import calculer_minimum
-from .tache2 import calculer_maximum
+from .tache2 import calcul_ordres
 from .tache3 import calculer_moyenne
 
 
@@ -15,7 +15,7 @@ def etape2_main(donnees):
     print("Exécution de l'étape 2...")
     resultats = {
         "minimum": calculer_minimum(donnees),
-        "maximum": calculer_maximum(donnees),
+        
         "moyenne": calculer_moyenne(donnees),
     }
     return resultats
