@@ -17,7 +17,11 @@ def etape1_main():
     chemin_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
     chemin_mnt = "H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\mnt_test1.tif"
     mnt(dossier_dalles, chemin_bassin, chemin_mnt)
-
+    chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
+    chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
+    calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) -> float:
+    fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float, seuils: np.ndarray = None) -> np.ndarray:
+        
     return
 
 etape1_main()
