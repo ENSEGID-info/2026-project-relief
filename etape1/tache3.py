@@ -9,6 +9,8 @@ import geopandas as gpd
 import numpy as np
 import rasterio
 
+chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
+chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
 
 def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) -> float:
     """Calculer longueur de référence du réseau hydrographique
@@ -49,9 +51,11 @@ def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) ->
     # Somme des longueurs (m)
     longueur_topage = float(topage_bassin.geometry.length.sum())
     print("je suis là2")
+    longueur_topage = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
+    print (longueur_topage)
     return longueur_topage
 
-
+ 
 def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float,
                          seuils: np.ndarray = None) -> np.ndarray:
     """Calculer les longueurs totales des réseaux hydrographiques pour chaque seuil
@@ -112,5 +116,3 @@ def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float,
 
 chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
 chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
-logueur = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
-print(logueur)
