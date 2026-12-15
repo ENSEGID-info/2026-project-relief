@@ -9,8 +9,8 @@ import matplotlib.pyplot as plt
 
 def lire_bassin(chemin_bassin: str, vallee: str) -> gpd.GeoDataFrame:
     """Lire le shapefile et garder uniquement la vallée demandée (Lambert 93)."""
-    bassins = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")
-    bassin = bassins[bassins["vallee"] == vallee]
+    bassins = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")#lire le document et crs(EPSG:2154) indique qu'il est en coordonnees lambert 
+    bassin = bassins[bassins["vallee"] == vallee]#selectionne le bassin qui correspond au valee sohuaité et l'enregistre dans l'objet bassin
     return bassin
 
 
@@ -34,26 +34,27 @@ def mnt(dossier_dalles: str, chemin_bassin: str, vallee: str, chemin_mnt: str) -
         chemin du GeoTIFF créé -> localisation du MNT
     """
     # 1) lire le bassin de la vallée demandée
-    bassin = lire_bassin(chemin_bassin, vallee)
+    bassin = lire_bassin(chemin_bassin, vallee)# le bassin defini dans la fonction lire bassin
 
-    # 2) rectangle correspondant au bassin versant
-    emprise = box(*bassin.total_bounds)
+    # 2) rectangle qui entoure le bassin versant
+    emprise = box(*bassin.total_bounds)# box crée le rectangle et a l'interieur il y a les limites=bounds du bassiin 
 
-    # 3) choix des dalles qui touchent le bassin versant
-    fichiers = []
-    for f in Path(dossier_dalles).rglob("*.asc"):
-        with rasterio.open(f) as src:
-            if box(*src.bounds).intersects(emprise):
-                fichiers.append(f)
+    # 3) choix des dalles qui touchent (intersectent) le bassin versant
+    fichiers = []#objet qui vq enregistrer le chemin de toutes les dalles qu' intersectent le bassin 
+    for f in Path(dossier_dalles).rglob("*.asc"):# va a chercher dans tous les documents, ceux qui sont en asc =les dalles 
+        with rasterio.open(f) as src:# c'est une boucle où f est une dalle donc ici je vais ouvrir les dalles pour faire le test d'intersection
+            if box(*src.bounds).intersects(emprise):# si le rectangle qui correspond à la dalle intersecte le gros rectqngle du bassin
+                fichiers.append(f) #je vais enregistrer le chemin de cette dalle
     if len(fichiers) == 0:
         raise ValueError("Aucune dalle ne touche le bassin ")
 
     # 4) assembler les dalles
-    sources = [rasterio.open(f) for f in fichiers]
-    nodata = sources[0].nodata
+    sources = [rasterio.open(f) for f in fichiers]#je vais ouvrir l'objet où j'ai enregistré le chemin des dalles qui forment le bassin 
+    nodata = sources[0].nodata# nodata correspond aux espaces où on n'a pas de données, soit parce qu'ils ne sont pas disponibles soit parce qu'il n'y a rien 
     z, transform = merge(sources, dtype="float32")
+    #z enregistre l'altitude, transform enregistre dans quelle partie de la carte cette altitude se trouve, dtype enregistre les altitudes comme decimaux avec 7 chiffres significatives 
     for s in sources:
-        s.close()
+        s.close()#fermer le dossier pour liberer de l'espace 
 
     # 5) écrire le GeoTIFF (les .asc n'ont pas de CRS : on impose Lambert 93)
     with rasterio.open(chemin_mnt, "w", driver="GTiff",
@@ -63,8 +64,10 @@ def mnt(dossier_dalles: str, chemin_bassin: str, vallee: str, chemin_mnt: str) -
         dst.write(z)
 
     return chemin_mnt
-
-
+# comme il s'agit d'un nouveau objet on utilise w= écrire, w defini fonction en rasterio, si je veux lire j'utilise r. J'ouvre en mode écriture
+# driver est le type de document que je vais enregistrer
+# height=nb de lignes et width=nb de colonnes et on le précise pour creer le tableau geotiff de la taille correcte
+#dst.write(z)ecrit les altitude dans le geotiff crée
 def decouper(chemin_mnt: str, chemin_bassin: str, vallee: str, chemin_decoupe: str) -> str:
     """Découper le MNT selon le contour du bassin.
 
