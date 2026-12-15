@@ -287,3 +287,6 @@ def creer_tableau_bassins(indicateurs_bassins: list[dict]) -> pd.DataFrame:
                 ligne[cle] = valeur
         lignes.append(ligne)
     return pd.DataFrame(lignes)
+
+reseau_hydrographique=gpd.read_file("C:\\Users\\sberlier\\Downloads\\Relief\\Relief\\donnees_fausses\\sorties_SG1\\reseau_haute_soule.shp")
+reseau=calcul_ordres(reseau_hydrographique)
