@@ -17,11 +17,6 @@ def etape1_main():
     chemin_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
     chemin_mnt = "H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\mnt_test1.tif"
     mnt(dossier_dalles, chemin_bassin, chemin_mnt)
-    base, _ = os.path.splitext(chemin_mnt)
-    chemin_grille_aire_drainee = base + "_aire_drainee.tif"
-    decouper(chemin_mnt: str, chemin_bassin: str, vallee: str, chemin_decoupe: str)
-    determination_aire_drainee(chemin_mnt: str):
-    extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray):
     
 
     return
