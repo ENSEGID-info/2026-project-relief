@@ -22,8 +22,9 @@ def etape1_main():
     chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
     calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
     fct_classement_seuil(grille_aire_drainee, longueur_topage, seuils: np.ndarray = None)
-    base, _ = os.path.splitext(chemin_mnt)
-    chemin_grille_aire_drainee = base + "_aire_drainee.tif"
+    dossier_sortie = r"H:\TD_info\donnees\donnees_calculees"
+    nom_mnt = os.path.splitext(os.path.basename(chemin_mnt))[0]
+    chemin_grille_aire_drainee = os.path.join(dossier_sortie, nom_mnt + "_aire_drainee.tif")
     determination_aire_drainee(chemin_mnt)
     extraire_reseau(chemin_mnt, tableau_classement_seuil)
     

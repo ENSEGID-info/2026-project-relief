@@ -22,9 +22,9 @@ def determination_aire_drainee(chemin_mnt: str):
         grille_aire = ecoulement.flow_accumulation()
         grille_aire.z = grille_aire.z * mnt.cellsize ** 2
         grille_aire.z[np.isnan(mnt.z)] = np.nan
-    
-        base, _ = os.path.splitext(chemin_mnt)
-        chemin_grille_aire_drainee = base + "_aire_drainee.tif"
+        dossier_sortie = r"H:\TD_info\donnees\donnees_calculees"
+        nom_mnt = os.path.splitext(os.path.basename(chemin_mnt))[0]
+        chemin_grille_aire_drainee = os.path.join(dossier_sortie, nom_mnt + "_aire_drainee.tif")
         ttb.write_tif(grille_aire, chemin_grille_aire_drainee)
 
         return chemin_grille_aire_drainee
