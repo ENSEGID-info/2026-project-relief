@@ -152,6 +152,81 @@ def tracer_pente_aire(donnees: dict[str, pd.DataFrame], chemin_figure2: str) -> 
     fig.savefig(chemin_figure2, bbox_inches="tight")
     return fig
 
+# 11bis pente et aire drainée du bassin
+
+def calculer_pente_aire_bassin(chemin_mnt: str, chemin_grille_aire_drainee: str) -> pd.DataFrame:
+    """Calcule la pente et l'aire drainée de chaque pixel du bassin.
+
+    Contrairement à calculer_pente_aire, aucun filtre sur le réseau : tous les
+    pixels (versants et chenaux) sont gardés. Les pixels de pente ou d'aire
+    nulle ou sans donnée sont écartés, car inutilisables en échelle log.
+
+    Parameters
+    ----------
+    chemin_mnt : str
+        Chemin du MNT du bassin (GeoTIFF, Lambert 93, altitudes en m).
+    chemin_grille_aire_drainee : str
+        Chemin de la grille d'aire drainée (GeoTIFF, même grille que le MNT).
+
+    Returns
+    -------
+    pente_aire : pd.DataFrame
+        Une ligne par pixel du bassin, colonnes aire_drainee (m2) et pente (m/m).
+    """
+    with rasterio.open(chemin_mnt) as mnt, rasterio.open(chemin_grille_aire_drainee) as grille:
+        if grille.shape != mnt.shape or not np.allclose(grille.bounds, mnt.bounds):
+            raise ValueError("La grille d'aire drainée n'est pas sur la même grille que le MNT.")
+        z = mnt.read(1, masked=True).astype(float).filled(np.nan)
+        aire = grille.read(1).astype(float)  # lit la grille d'aire drainée en flottants
+
+        dz_dy, dz_dx = np.gradient(z, mnt.res[0])
+        pente = np.hypot(dz_dx, dz_dy)
+
+    tableau = pd.DataFrame({"aire_drainee": aire.ravel(), "pente": pente.ravel()})  # met tous les pixels à plat : une ligne par pixel du bassin
+    return tableau[(tableau > 0).all(axis=1)].reset_index(drop=True)
+
+
+def tracer_pente_aire_bassin(donnees: dict[str, pd.DataFrame], chemin_figure: str,donnees_reseau: dict[str, pd.DataFrame] | None = None) -> plt.Figure:
+    """Trace la pente en fonction de l'aire drainée pour tous les pixels du bassin.
+
+    Parameters
+    ----------
+    donnees : dict[str, pd.DataFrame]
+        Clé = nom du bassin, valeur = sortie de calculer_pente_aire_bassin.
+    chemin_figure : str
+        Chemin de l'image à enregistrer (PNG).
+    donnees_reseau : dict[str, pd.DataFrame] | None
+        Si fourni (sortie de calculer_pente_aire), les pixels du réseau sont
+        superposés en couleur pour les distinguer des versants.
+
+    Returns
+    -------
+    fig : plt.Figure
+        Un panneau par vallée : aire drainée (m2) en abscisse, pente (m/m)
+        en ordonnée, échelles logarithmiques. Densité de pixels en niveaux de gris
+        et pente médiane par classe d'aire en rouge.
+    """
+    fig, axes = plt.subplots(1, len(donnees), sharey=True, squeeze=False, figsize=(7 * len(donnees), 4.5))
+    for ax, (nom, tableau) in zip(axes[0], donnees.items()):
+        hb = ax.hexbin(tableau["aire_drainee"], tableau["pente"], xscale="log", yscale="log",
+                       bins="log", gridsize=40, mincnt=1, cmap="Greys")  # carte de densité en hexagones (trop de pixels pour des points) ; couleur = nombre de pixels en échelle log
+        fig.colorbar(hb, ax=ax, label="Nombre de pixels (échelle log)")  # échelle de couleur de la densité
+
+        classes = np.logspace(np.log10(tableau["aire_drainee"].min()),
+                              np.log10(tableau["aire_drainee"].max()), 15)  # 14 classes d'aire de largeur constante en échelle log
+        mediane = tableau.groupby(pd.cut(tableau["aire_drainee"], classes), observed=True).median()  # médiane de l'aire et de la pente dans chaque classe non vide
+        ax.plot(mediane["aire_drainee"], mediane["pente"], "r-o", markersize=4, label="Médiane par classe d'aire")  # courbe médiane en rouge
+
+        if donnees_reseau is not None:
+            reseau = donnees_reseau[nom]
+            ax.plot(reseau["aire_drainee"], reseau["pente"], ".", color="tab:blue", markersize=3, alpha=0.7, label="Pixels du réseau")  # superpose les pixels du réseau en bleu
+
+        ax.set(title=nom, xlabel="Aire drainée (m²)")
+        ax.legend()
+    axes[0][0].set_ylabel("Pente (m/m)")
+    fig.savefig(chemin_figure, bbox_inches="tight")
+    return fig
+
 # Fonction rassemblant tout pour faire les graphiques
 
 def produire_figures(reseaux: dict[str, gpd.GeoDataFrame], chemins_mnt: dict[str, str],
@@ -174,3 +249,6 @@ def produire_figures(reseaux: dict[str, gpd.GeoDataFrame], chemins_mnt: dict[str
 
     donnees = {nom: calculer_pente_aire(reseaux[nom], chemins_mnt[nom], chemins_aire[nom]) for nom in reseaux}  # section 11 : un tableau aire/pente par bassin, rangé dans un dict
     tracer_pente_aire(donnees, f"{dossier_sortie}/pente_aire.png")  # trace un panneau par bassin et enregistre la figure
+
+    donnees_bassin = {nom: calculer_pente_aire_bassin(chemins_mnt[nom], chemins_aire[nom]) for nom in reseaux}  # section 11 bis : pente et aire de tous les pixels de chaque bassin
+    tracer_pente_aire_bassin(donnees_bassin, f"{dossier_sortie}/pente_aire_bassin.png", donnees)  # trace la densité de pixels, la médiane, et superpose les pixels du réseau (déjà calculés ci-dessus)
