@@ -2,10 +2,11 @@ import numpy as np
 import pandas as pd
 import geopandas as gpd
 import matplotlib.pyplot as plt
+import networkx as nx
 import rasterio
+from shapely.ops import linemerge
 
 # 10. Profils en long des cours d'eau principaux
-
 
 def extraire_profil_principal(reseau_hydrographique: gpd.GeoDataFrame, chemin_mnt: str) -> pd.DataFrame:
     """Extrait le profil en long du cours d'eau principal d'un bassin.
@@ -32,6 +33,28 @@ def extraire_profil_principal(reseau_hydrographique: gpd.GeoDataFrame, chemin_mn
         cours d'eau et non à vol d'oiseau) et altitude (m). Un point tous
         les 1 pixel de MNT environ.
     """
+    lignes = list(reseau_hydrographique.explode(index_parts=False).geometry)
+
+    G = nx.Graph()
+    for i, ligne in enumerate(lignes):
+        G.add_edge(ligne.coords[0], ligne.coords[-1], longueur=ligne.length, i=i)
+    bouts = [n for n, nb_voisins in G.degree if nb_voisins == 1]
+
+    with rasterio.open(chemin_mnt) as mnt:
+        sortie = bouts[np.argmin([v[0] for v in mnt.sample(bouts)])]
+        distance, chemins = nx.single_source_dijkstra(G, sortie, weight="longueur")
+        source = max(bouts, key=lambda n: distance.get(n, 0))
+
+        noeuds = chemins[source]
+        cours = linemerge([lignes[G[a][b]["i"]] for a, b in zip(noeuds, noeuds[1:])])
+        if cours.coords[0] != sortie:
+            cours = cours.reverse()
+
+        distances = np.arange(0, cours.length, mnt.res[0])
+        points = [cours.interpolate(d).coords[0] for d in distances]
+        altitudes = [v[0] for v in mnt.sample(points)]
+
+    return pd.DataFrame({"distance_exutoire": distances, "altitude": altitudes})
 
 
 def tracer_profils_en_long(profils: dict[str, pd.DataFrame], chemin_figure: str) -> plt.Figure:
