@@ -98,5 +98,5 @@ def construction_figure(tableau_classement_seuil: np.ndarray, longueur_topage : 
 figure1 = construction_figure(tableau_classement_seuil, longueur_topage)
 figure1.savefig("figure1.png", dpi=200)
 
-
+chemin_grille_aire_drainee = 
 
