@@ -7,6 +7,12 @@ import numpy as np
 import rasterio as ra
 import topotoolbox as ttb
 
+#from tache2 import calcul_ordres
+def calcul_ordres(reseau):
+    r=reseau.copy()
+    r["ordre_strahler"]=1
+    return r
+
 def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray):
         tableau = np.asarray(tableau_classement_seuil, dtype=float)
         seuil_m2 = tableau[np.argmin(tableau[:, 0]), 1]
@@ -41,6 +47,7 @@ def tab_troncon(reseau_hydrographique, calcul_ordres, chemin_mnt):
                       
 
 
+
 if __name__ == "__main__":
     mnts={"Ossau": r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_ossaucuttest.tif",
           "Haute-Soule": r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_saoulecuttest.tif"}
@@ -53,5 +60,6 @@ if __name__ == "__main__":
     
     tab_final= pd.concat(tableaux, ignore_index=True)
     print(tab_final.groupby("vallée").size())
-    tab_final.to_csv("tableau_troncons.csv", index=False)
+    tab_final.to_csv("H:\\TD_info\\donnees\\Relief\\donnees_calculees\\sorties_SG2\\tableau_troncons.csv", 
+                     index=False)
     

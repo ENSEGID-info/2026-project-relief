@@ -13,9 +13,6 @@ from .tache3 import calculer_moyenne
 def etape2_main(donnees):
     """Exécute l'étape 2 et renvoie les résultats sous forme de dictionnaire."""
     print("Exécution de l'étape 2...")
-    resultats = {
-        "minimum": calculer_minimum(donnees),
-        
-        "moyenne": calculer_moyenne(donnees),
-    }
-    return resultats
+    
+    
+    return etape2_main
