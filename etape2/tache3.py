@@ -34,7 +34,7 @@ def tab_troncon(reseau_hydrographique, calcul_ordres, chemin_mnt):
             longueur=geom.length
             pente=(alt_amont - alt_aval)/longueur if longueur>0 else np.nan
             lignes.append({"id":troncon["id"],"longueur_m":longueur, "pente_m_m":pente})
-    tab=pd.Data.Frame(lignes)
+    tab=pd.DataFrame(lignes)
     ordres=calcul_ordres(reseau_hydrographique)
     tab["ordre_strahler"]=ordres["ordre_strahler"].values
     return tab[["id", "ordre_strahler", "longueur_m", "pente_m_m"]]
@@ -46,7 +46,9 @@ def fake_ordres(reseau):
     return r
 
 if __name__ == "__main__":
-    reseau=extraire_reseau("mnt.tif", np.array([[0,1000]]))
-    tab=tab_troncon(reseau, "mnt.tif", fake_ordres)
+    chemin= r"H:\TD_info\donnees\Relief\donnees_fausses\sorties_SG1\mnt_haute_soule.tif"
+    reseau=extraire_reseau(chemin, np.array([[0,1000]]))
+    tab=tab_troncon(reseau, fake_ordres, chemin)
     print(tab.head())
     tab.to_csv("tableau_troncons.csv", index=False)
+    
