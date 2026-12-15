@@ -52,6 +52,13 @@ def tracer_profils_en_long(profils: dict[str, pd.DataFrame], chemin_figure: str)
         Distance à l'exutoire (km) en abscisse, altitude (m) en ordonnée,
         une courbe par vallée.
     """
+    fig, ax = plt.subplots()
+    for nom, profil in profils.items():
+        ax.plot(profil["distance_exutoire"] / 1000, profil["altitude"], label=nom)
+    ax.set(xlabel="Distance à l'exutoire (km)", ylabel="Altitude (m)")
+    ax.legend()
+    fig.savefig(chemin_figure, bbox_inches="tight")
+    return fig
 
 
 # ---------------------------------------------------------------------------
@@ -104,3 +111,10 @@ def tracer_pente_aire(donnees: dict[str, pd.DataFrame], chemin_figure: str) -> p
         Un panneau par vallée : aire drainée (m2) en abscisse, pente (m/m)
         en ordonnée, échelles logarithmiques.
     """
+    fig, axes = plt.subplots(1, len(donnees), sharey=True, squeeze=False, figsize=(6 * len(donnees), 4))
+    for ax, (nom, tableau) in zip(axes[0], donnees.items()):
+        ax.loglog(tableau["aire_drainee"], tableau["pente"], ".", markersize=3)
+        ax.set(title=nom, xlabel="Aire drainée (m²)")
+    axes[0][0].set_ylabel("Pente (m/m)")
+    fig.savefig(chemin_figure, bbox_inches="tight")
+    return fig
