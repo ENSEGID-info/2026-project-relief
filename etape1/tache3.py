@@ -112,5 +112,5 @@ def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float,
 
 chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
 chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
-logueur = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
-print(logueur)
+longueur = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
+print(longueur)
