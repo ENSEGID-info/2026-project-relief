@@ -22,6 +22,7 @@ def determination_aire_drainee(chemin_mnt: str):
         grille_aire = ecoulement.flow_accumulation()
         grille_aire.z = grille_aire.z * mnt.cellsize ** 2
         grille_aire.z[np.isnan(mnt.z)] = np.nan
+    
         dossier_sortie = r"H:\TD_info\donnees\donnees_calculees"
         nom_mnt = os.path.splitext(os.path.basename(chemin_mnt))[0]
         chemin_grille_aire_drainee = os.path.join(dossier_sortie, nom_mnt + "_aire_drainee.tif")
@@ -95,8 +96,5 @@ def construction_figure(tableau_classement_seuil: np.ndarray, longueur_topage : 
 
         return figure1
     
-figure1 = construction_figure(tableau_classement_seuil, longueur_topage)
-figure1.savefig("figure1.png", dpi=200)
 
-chemin_grille_aire_drainee = 
 
