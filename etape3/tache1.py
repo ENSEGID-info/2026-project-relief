@@ -1,9 +1,9 @@
 #Pauline 
 
 import pandas as pd
-import geopandas as gpd
 import matplotlib.pyplot as plt
-
+import numpy as np
+import rasterio
 
 # 9. Tableau comparatif des deux vallées
 
@@ -52,8 +52,8 @@ tableau_comparatif("ossau_t.csv", "haute_soule_t.csv") #Il faudra écrire le che
 
 # 12. Courbes hypsométriques
 
-def repartition_des_altitudes(chemin_mnt: str) -> pd.DataFrame:
-    """Calcule la répartition des altitudes d'un bassin à partir de son MNT.
+def altitudes_et_surfaces(chemin_mnt: str) -> pd.DataFrame:
+    """Altitude (m) et surface cumulée au-dessus de cette altitude (km²).
 
     Parameters
     ----------
@@ -65,10 +65,29 @@ def repartition_des_altitudes(chemin_mnt: str) -> pd.DataFrame:
     donnees_hypsometriques : pd.DataFrame
         Colonnes altitude_relative et surface_relative.
     """
-    pass
+    # Lire le MNT, la valeur "pas de données" et la taille d'un pixel
+    with rasterio.open(chemin_mnt) as src:
+        mnt = src.read(1).astype(float)
+        nodata = src.nodata
+        surface_pixel = abs(src.res[0] * src.res[1])   # en m² (ex. 5 x 5 = 25)
+
+    if nodata is not None:
+        mnt[mnt == nodata] = np.nan
+
+    altitudes = mnt[~np.isnan(mnt)]
+
+    # Trier du plus haut au plus bas, puis cumuler la surface
+    altitudes_triees = np.sort(altitudes)[::-1]
+    n = len(altitudes_triees)
+    surface_km2 = np.arange(1, n + 1) * surface_pixel / 1e6
+
+    return pd.DataFrame({
+        "altitude_m": altitudes_triees,
+        "surface_km2": surface_km2,
+    })
 
 
-def tracer_courbes_hypsometriques(donnees_ossau: pd.DataFrame, donnees_haute_soule: pd.DataFrame, chemin_figure: str) -> plt.Figure:
+def tracer_courbes_vallees(donnees_ossau: pd.DataFrame, donnees_haute_soule: pd.DataFrame, chemin_figure: str) -> plt.Figure:
     """Trace les courbes hypsométriques des deux bassins sur une même figure.
 
     Parameters
@@ -83,8 +102,26 @@ def tracer_courbes_hypsometriques(donnees_ossau: pd.DataFrame, donnees_haute_sou
     Returns
     -------
     courbe_hypsos : plt.Figure
-        Surface relative en abscisse, altitude relative en ordonnée, une courbe par vallée.
+        Surface abscisse, altitude en ordonnée, une courbe par vallée.
     """
-    pass
+    fig = plt.figure(figsize=(6, 5))
+
+    plt.plot(donnees_ossau["surface_km2"], donnees_ossau["altitude_m"], label="Ossau")
+    plt.plot(donnees_haute_soule["surface_km2"], donnees_haute_soule["altitude_m"], label="Haute-Soule")
+
+    plt.xlabel("Surface au-dessus de l'altitude (km²)")
+    plt.ylabel("Altitude (m)")
+    plt.title("Courbes hypsométriques")
+    plt.legend()
+    plt.grid(True, alpha=0.3)
+
+    plt.savefig(chemin_figure, dpi=150, bbox_inches="tight")
+    return fig
+
+ossau = altitudes_et_surfaces("mnt_ossaucuttest.tif")
+haute_soule = altitudes_et_surfaces("mnt_saoulecuttest.tif")
+
+tracer_courbes_vallees(ossau, haute_soule, "courbes_hypsometriques_absolues.png")
+plt.show()
 
 
