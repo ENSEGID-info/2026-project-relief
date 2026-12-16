@@ -229,8 +229,7 @@ def tracer_pente_aire_bassin(donnees: dict[str, pd.DataFrame], chemin_figure: st
 
 # Fonction rassemblant tout pour faire les graphiques
 
-def produire_figures(reseaux: dict[str, gpd.GeoDataFrame], chemins_mnt: dict[str, str],
-                     chemins_aire: dict[str, str], dossier_sortie: str = ".") -> None:
+def produire_figures(reseaux: dict[str, gpd.GeoDataFrame], chemins_mnt: dict[str, str], chemins_aire: dict[str, str], dossier_sortie: str = ".") -> None:
     """Calcule puis trace les profils en long et les relations pente-aire.
 
     Parameters
@@ -252,3 +251,15 @@ def produire_figures(reseaux: dict[str, gpd.GeoDataFrame], chemins_mnt: dict[str
 
     donnees_bassin = {nom: calculer_pente_aire_bassin(chemins_mnt[nom], chemins_aire[nom]) for nom in reseaux}  # section 11 bis : pente et aire de tous les pixels de chaque bassin
     tracer_pente_aire_bassin(donnees_bassin, f"{dossier_sortie}/pente_aire_bassin.png", donnees)  # trace la densité de pixels, la médiane, et superpose les pixels du réseau (déjà calculés ci-dessus)
+
+#Appel de la fonction finale
+
+if __name__ == "__main__":
+    reseaux = {  
+        "Ossau": gpd.read_file("reseau_ossau.shp"),
+        "Haute-Soule": gpd.read_file("reseau_haute_soule.shp"),
+    }
+    chemins_mnt = {"Ossau": "mnt_ossau.tif", "Haute-Soule": "mnt_haute_soule.tif"}
+    chemins_aire = {"Ossau": "mnt_ossau_aire_drainee.tif", "Haute-Soule": "mnt_haute_soule_aire_drainee.tif"}
+    produire_figures(reseaux, chemins_mnt, chemins_aire)
+    plt.show()
