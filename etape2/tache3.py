@@ -8,7 +8,7 @@ import rasterio as ra
 import topotoolbox as ttb
 import matplotlib.pyplot as plt
 
-#from tache2 import calcul_ordres
+##FONCTION 1                CSV 
 
 def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray):
         tableau = np.asarray(tableau_classement_seuil, dtype=float)
@@ -24,6 +24,7 @@ def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray):
         reseau_hydrographique["longueur_reseau"] = reseau_hydrographique.geometry.length
     
         return (reseau_hydrographique[["id", "longueur_reseau", "geometry"]])
+
 
 def ordres_streamorder(chemin_mnt, seuil_m2):
     mnt = ttb.read_tif(chemin_mnt)
@@ -125,22 +126,7 @@ def tab_troncon(reseau_hydrographique, calcul_ordres, chemin_mnt, seuil_m2):
 
 
 
-if __name__ == "__main__":
-    mnts={"Ossau": r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_ossaucuttest.tif",
-          "Haute-Soule": r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_saoulecuttest.tif"}
-    tableaux=[]
-    for nom,chemin in mnts.items():
-        seuil=np.array([[0,100000]])
-        reseau=extraire_reseau(chemin, seuil)
-        tab=tab_troncon(reseau, calcul_ordres, chemin, float(seuil[0,1]))
-        tab["vallée"]=nom
-        tableaux.append(tab)
-    
-    tab_final= pd.concat(tableaux, ignore_index=True)
-    print(tab_final.groupby("vallée").size())
-    tab_final.to_csv("H:\\TD_info\\donnees\\Relief\\donnees_calculees\\sorties_SG2\\tableau_troncons.csv", 
-                     index=False)
-    
+
 ##FONCTION 2         CARTE
 
 
@@ -194,3 +180,44 @@ def carte_ordres_Strahler(troncons, chemin_mnt, titre="", fichier=None):
     if fichier:
         fig.savefig(fichier, dpi=200, bbox_inches="tight")
     return fig
+
+
+
+
+
+
+
+
+
+
+
+
+
+import os
+
+if __name__ == "__main__":
+    mnts = {"Ossau": r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_ossaucuttest.tif",
+            "Haute-Soule": r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_saoulecuttest.tif"}
+    dossier_sortie = r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG2"
+
+    tableaux = []
+    for nom, chemin in mnts.items():
+        seuil = np.array([[0, 100000]])
+        reseau = extraire_reseau(chemin, seuil)
+
+        ordres_noeuds = ordres_streamorder(chemin, float(seuil[0, 1]))
+        t = calcul_ordres(reseau, ordres_noeuds)
+
+        tab = tab_troncon(reseau, calcul_ordres, chemin, float(seuil[0, 1]))
+        tab["vallée"] = nom
+        tableaux.append(tab)
+
+        carte_ordres_Strahler(
+            t, chemin,
+            titre=f"Ordres de Strahler : {nom}",
+            fichier=os.path.join(dossier_sortie, f"carte_strahler_{nom}.png"))
+
+    tab_final = pd.concat(tableaux, ignore_index=True)
+    print(tab_final.groupby("vallée").size())
+    tab_final.to_csv(os.path.join(dossier_sortie, "tableau_troncons.csv"), index=False)
+    plt.show()
