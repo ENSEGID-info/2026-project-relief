@@ -40,7 +40,7 @@ def mnt(dossier_dalles: str, chemin_bassin: str, vallee: str, chemin_mnt: str) -
     emprise = box(*bassin.total_bounds)# box crée le rectangle et a l'interieur il y a les limites=bounds du bassiin 
 
     # 3) choix des dalles qui touchent (intersectent) le bassin versant
-    fichiers = []#objet qui vq enregistrer le chemin de toutes les dalles qu' intersectent le bassin 
+    fichiers = []#objet qui va enregistrer le chemin de toutes les dalles qu' intersectent le bassin 
     for f in Path(dossier_dalles).rglob("*.asc"):# va a chercher dans tous les documents, ceux qui sont en asc =les dalles 
         with rasterio.open(f) as src:# c'est une boucle où f est une dalle donc ici je vais ouvrir les dalles pour faire le test d'intersection
             if box(*src.bounds).intersects(emprise):# si le rectangle qui correspond à la dalle intersecte le gros rectqngle du bassin
@@ -89,12 +89,12 @@ def decouper(chemin_mnt: str, chemin_bassin: str, vallee: str, chemin_decoupe: s
     """
     bassin = lire_bassin(chemin_bassin, vallee)
 
-    with rasterio.open(chemin_mnt) as src:
+    with rasterio.open(chemin_mnt) as src:#j'ouvre mon mnt créee et je le nomme src (source)
         z, transform = mask(src, bassin.geometry, crop=True, nodata=src.nodata)
         nodata = src.nodata
         dtype = src.dtypes[0]
         crs = src.crs
-
+# tout les donnes je garde ceux de la source
     with rasterio.open(chemin_decoupe, "w", driver="GTiff",
                        height=z.shape[1], width=z.shape[2], count=1,
                        dtype=dtype, crs=crs,
@@ -108,19 +108,19 @@ def visualiser(chemin_decoupe: str, chemin_bassin: str, vallee: str) -> None:
     bassin = lire_bassin(chemin_bassin, vallee)
 
     with rasterio.open(chemin_decoupe) as src:
-        z = src.read(1, masked=True)
+        z = src.read(1, masked=True)#lire le contour du bassin et cacher/ enlever les endroits où on n'a pas de donnees
         etendue = (src.bounds.left, src.bounds.right,
-                   src.bounds.bottom, src.bounds.top)
+                   src.bounds.bottom, src.bounds.top)# comme en emprise mais icie je ne cree pas un rectangle je clarifie juste les limites 
 
-    plt.imshow(z, extent=etendue, cmap="terrain")
-    bassin.boundary.plot(ax=plt.gca(), color="red")
-    plt.colorbar(label="Altitude (m)")
+    plt.imshow(z, extent=etendue, cmap="terrain")# dessiner le MNT avec les couleurs en fonction du relief 
+    bassin.boundary.plot(ax=plt.gca(), color="red")# contour du bassin 
+    plt.colorbar(label="Altitude (m)")# afficher barre avec le code de couleurs 
     plt.title(vallee)
     plt.show()
 # pour tout le programme
 dossier_dalles = "H:\\TD_info\\donnees\\donnees_originales\\DEM\\DEM\\RGEALTI_2-0_5M_ASC_LAMB93-IGN69_D064_2021-04-19\\RGEALTI\\1_DONNEES_LIVRAISON_2021-10-00009"
 chemin_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
-sortie_commun = "H:\\TD_info\\donnees\\donnees_calculees\\"
+sortie_commun = "H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\"
 
 # MNT assemblés
 mnt_ossau = mnt(dossier_dalles, chemin_bassin, "Ossau", sortie_commun + "mnt_ossautest.tif")
