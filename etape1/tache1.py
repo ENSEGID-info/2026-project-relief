@@ -57,8 +57,7 @@ def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray, chemi
         reseau_hydrographique["longueur_reseau"] = reseau_hydrographique.geometry.length
         reseau_hydrographique = reseau_hydrographique[["id", "longueur_reseau", "geometry"]]
         reseau_hydrographique.to_file(chemin_reseau_hydrographique, driver="GPKG")
-
-    	return reseau_hydrographique
+        return reseau_hydrographique
 
 
 def construction_figure(tableau_classement_seuil: np.ndarray, longueur_topage : float):
