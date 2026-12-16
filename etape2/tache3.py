@@ -19,6 +19,8 @@ def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray):
     
         reseau_hydrographique = reseau.to_geodataframe()
         reseau_hydrographique = reseau_hydrographique.set_crs("EPSG:2154", allow_override=True)
+        demi = mnt.cellsize / 2
+        reseau_hydrographique["geometry"] = reseau_hydrographique.translate(demi, -demi)
         reseau_hydrographique["id"] = np.arange(len(reseau_hydrographique))
         reseau_hydrographique["longueur_reseau"] = reseau_hydrographique.geometry.length
     
@@ -32,10 +34,11 @@ def ordres_streamorder(chemin_mnt, seuil_m2):
     segments = s.xy()          # liste de listes de (x, y)
     ordres = s.xy((o, o))      # même structure, avec l'ordre à la place de x et y
 
+    demi = mnt.cellsize / 2    # même recentrage qu'à l'étape 1
     dico = {}
     for seg_xy, seg_o in zip(segments, ordres):
         for (a, b), (v, _) in zip(seg_xy, seg_o):
-            dico[(round(float(a), 3), round(float(b), 3))] = int(v)
+            dico[(round(float(a) + demi, 3), round(float(b) - demi, 3))] = int(v)
     return dico
 
 

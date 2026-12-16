@@ -36,16 +36,13 @@ from .tache3 import (
 )
 
 
-def etape2_main(vallee: str = "Ossau", seuil_m2: float = 100000):
+def etape2_main(vallee: str = "Ossau"):
     """Exécute l'étape 2 pour une vallée et renvoie les résultats (dict).
 
     Parameters
     ----------
     vallee : str
         "Ossau" ou "Haute-Soule".
-    seuil_m2 : float
-        Seuil d'aire drainée (m2) utilisé à l'étape 1 pour extraire le réseau
-        (doit être le même, sinon les ordres de Strahler ne correspondent pas).
     """
     print("Exécution de l'étape 2 pour la vallée :", vallee)
     nom = vallee.lower().replace("-", "_")
@@ -67,6 +64,8 @@ def etape2_main(vallee: str = "Ossau", seuil_m2: float = 100000):
     bassins, mnt, reseau = charger_donnees_vallee(
         chemin_bassins, chemin_mnt, chemin_reseau, vallee
     )
+
+    seuil_m2 = float(reseau["seuil_m2"].iloc[0])  # seuil retenu à l'étape 1
 
     # --- 2. indicateurs du bassin (tache2) --------------------------------
     aire = calculer_aire_bassin(bassins)
@@ -111,7 +110,9 @@ def etape2_main(vallee: str = "Ossau", seuil_m2: float = 100000):
     # superpose_maps découpe elle-même la BD TOPAGE autour du réseau extrait
     # (shapefile -> topage_layers=[None]).
     differences = superpose_maps(
-        chemin_reseau, chemin_BD_TOPAGE, topage_layers=[None]
+        chemin_reseau, chemin_BD_TOPAGE, topage_layers=[None],
+        emprise=bassins,
+        fichier=os.path.join(dossier_sortie, f"carte_differences_{nom}.png"),
     )
 
     print(tableau_bassin.T)
@@ -137,8 +138,6 @@ if __name__ == "__main__":
     resultats = [etape2_main(v) for v in ("Ossau", "Haute-Soule")]
     plt.show()
 
-#Pour exécuter l'étape 2 :
-"""
-%cd H:\TD_info\2026-project-relief
-%run -m etape2.etape2
-"""
+# Pour exécuter l'étape 2 :
+#   %cd H:\TD_info\2026-project-relief
+#   %run -m etape2.etape2

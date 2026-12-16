@@ -87,7 +87,8 @@ def diff_polygons(p1, p2, min_area):
 
 
 def superpose_maps(handmade_path, topage_path, topage_layers,
-                   handmade_layer=None, tolerance=20, min_area=100, margin=2000):
+                   handmade_layer=None, tolerance=20, min_area=100, margin=2000,
+                   emprise=None, fichier=None):
     """
     handmade_path : the homemade gpkg
     topage_path   : path to the BD TOPAGE file (zip:// syntax accepted)
@@ -96,6 +97,9 @@ def superpose_maps(handmade_path, topage_path, topage_layers,
     """
     g1 = load(handmade_path, layer=handmade_layer)
     g2 = load_topage_zone(topage_path, topage_layers, reference=g1, margin=margin)
+
+    if emprise is not None:  # ne comparer que l'intérieur du bassin
+        g2 = gpd.clip(g2, emprise.to_crs(epsg=CRS))
 
     l1, p1 = split_by_type(g1)
     l2, p2 = split_by_type(g2)
@@ -121,10 +125,11 @@ def superpose_maps(handmade_path, topage_path, topage_layers,
 
     ax.legend(handles=[
         Patch(color="red", label="Réseau extrait"),
-        Patch(color="blue", label="Réseau BD_TOPO"),
+        Patch(color="blue", label="Réseau BD TOPAGE"),
     ])
-    ax.set_title("Différences de mapping : bleu ressort=erreur")
-    plt.show()
+    ax.set_title("Écarts entre réseau extrait et BD TOPAGE")
+    if fichier:
+        fig.savefig(fichier, dpi=200, bbox_inches="tight")
 
     return {
         "handmade": g1, "official": g2,   # the extracted GeoDataFrames
@@ -139,3 +144,4 @@ if __name__ == "__main__":
         topage_layers=[None],
     )
     official = res["official"]
+    plt.show()

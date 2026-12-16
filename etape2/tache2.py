@@ -7,7 +7,7 @@ import pandas as pd
 import rasterio
 import rasterio.mask
 
-from shapely.geometry import MultiLineString
+from shapely.geometry import LineString, MultiLineString
 from shapely.ops import linemerge
 
 
@@ -193,12 +193,28 @@ def _extremites(geom) -> tuple[tuple, tuple]:
 # 9. CALCUL DES ORDRES DE STRAHLER
 # ======================================================================
 
+def _decouper_aux_confluences(reseau):
+    """Coupe les lignes là où un affluent les rejoint au milieu."""
+    lignes = reseau.explode(index_parts=False).reset_index(drop=True)
+    bouts = {p for g in lignes.geometry for p in (g.coords[0], g.coords[-1])}
+    morceaux = []
+    for g in lignes.geometry:
+        pts = list(g.coords)
+        debut = 0
+        for k in range(1, len(pts)):
+            if pts[k] in bouts or k == len(pts) - 1:
+                morceaux.append(LineString(pts[debut:k + 1]))
+                debut = k
+    return gpd.GeoDataFrame(geometry=morceaux, crs=reseau.crs)
+
+
 def calcul_ordres(
     reseau_hydrographique: gpd.GeoDataFrame
 ) -> gpd.GeoDataFrame:
 
     reseau = reseau_hydrographique.copy().reset_index(drop=True)
 
+    reseau = _decouper_aux_confluences(reseau)
     extremites = [_extremites(g) for g in reseau.geometry]
 
     finissent_en = defaultdict(list)
