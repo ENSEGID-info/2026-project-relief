@@ -1,10 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Éditeur de Spyder
-
-Ceci est un script temporaire.
-"""
-
+#pierre
 import geopandas as gpd
 import numpy as np
 import rasterio
@@ -115,6 +109,7 @@ chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/Tronc
 chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
 longueur_topage = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
 
+"""
 dossier_sortie = r"H:\TD_info\donnees\donnees_calculees"
 nom_mnt = os.path.splitext(os.path.basename(chemin_mnt))[0]
 chemin_grille_aire_drainee = os.path.join(dossier_sortie, nom_mnt + "_aire_drainee.tif")
@@ -124,4 +119,4 @@ extraire_reseau(chemin_mnt, tableau_classement_seuil)
 chemin_grille_aire_drainee = base + "_aire_drainee.tif"
 grille_aire_drainee = ""
 seuils = np.array([2, 5, 7])
-tableau_classement_seuil = fct_classement_seuil(grille_aire_drainee, longueur_topage, seuils)
+tableau_classement_seuil = fct_classement_seuil(grille_aire_drainee, longueur_topage, seuils)"""
