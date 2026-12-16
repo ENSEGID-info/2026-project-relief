@@ -119,8 +119,8 @@ def visualiser(chemin_decoupe: str, chemin_contour_bassin: str, vallee: str) -> 
     plt.show()
 # pour tout le programme
 dossier_dalles = "H:\\TD_info\\donnees\\donnees_originales\\DEM\\DEM\\RGEALTI_2-0_5M_ASC_LAMB93-IGN69_D064_2021-04-19\\RGEALTI\\1_DONNEES_LIVRAISON_2021-10-00009"
-chemin_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
-sortie_commun = "H:\\TD_info\\donnees\\donnees_calculees\\"
+chemin_contour_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
+sortie_commun = "H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\"
 
 # MNT assemblés
 mnt_ossau = mnt(dossier_dalles, chemin_contour_bassin, "Ossau", sortie_commun + "mnt_ossautest.tif")
@@ -130,5 +130,5 @@ mnt_soule = mnt(dossier_dalles, chemin_contour_bassin, "Haute-Soule", sortie_com
 mnt_coupe_ossau = decouper(mnt_ossau, chemin_contour_bassin, "Ossau", sortie_commun + "mnt_ossaucuttest.tif")
 mnt_coupe_soule = decouper(mnt_soule, chemin_contour_bassin, "Haute-Soule", sortie_commun + "mnt_saoulecuttest.tif")
 #visualiser
-visualiser(mnt_coupe_ossau, chemin_contour_bassin, "Ossau")
+visualiser(mnt_coupe_ossau,chemin_contour_bassin , "Ossau")
 visualiser(mnt_coupe_soule, chemin_contour_bassin,"Haute-Soule" )
