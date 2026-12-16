@@ -6,19 +6,6 @@ import pandas as pd
 import pyogrio
 from matplotlib.patches import Patch
 
-def lire_bassin(chemin_contour_bassin: str, vallee: str) -> gpd.GeoDataFrame:
-    """Lire le shapefile et garder uniquement la vallée demandée (Lambert 93)."""
-    bassins = gpd.read_file(chemin_contour_bassin).to_crs("EPSG:2154")#lire le document et crs(EPSG:2154) indique qu'il est en coordonnees lambert 
-    bassin = bassins[bassins["vallee"] == vallee]#selectionne le bassin qui correspond au valee sohuaité et l'enregistre dans l'objet bassin
-    return bassin
-    
-
-
-import geopandas as gpd
-import matplotlib.pyplot as plt
-import pandas as pd
-import pyogrio
-from matplotlib.patches import Patch
 
 CRS = 2154  # Lambert-93 en metres
 
@@ -26,14 +13,11 @@ CRS = 2154  # Lambert-93 en metres
 def clean(gdf):
     gdf = gdf.to_crs(epsg=CRS)
     gdf = gdf[gdf.geometry.notna() & ~gdf.geometry.is_empty].copy()
-    gdf["geometrie"] = gdf.geometry.make_valid()
+    gdf["geometry"] = gdf.geometry.make_valid()
     return gdf
 
 
 from pathlib import Path
-
-folder = Path(r"H:\TD_info\donnees\Relief\donnees_originales")
-topage_path = folder / "TRONCON_HYDROGRAPHIQUE.shp"
 
 def load(path, layer=None):
     """Load a local file (e.g. the handmade gpkg)."""
@@ -147,10 +131,11 @@ def superpose_maps(handmade_path, topage_path, topage_layers,
         "lines_handmade_only": line_only1, "lines_official_only": line_only2,
         "polys_handmade_only": poly_only1, "polys_official_only": poly_only2,
     }
-
-res = superpose_maps(
-    r"H:\TD_info\donnees\Relief\donnees_calculees\reseau_hydrographique_haute_soule.gpkg",  
-    topage_path,
-    topage_layers=[None],
-)
-official = res["official"]   # GeoDataFrame of the official network, cut to your area
+if __name__ == "__main__":
+    topage_path = Path(r"H:\TD_info\donnees\Relief\donnees_originales\TRONCON_HYDROGRAPHIQUE.shp")
+    res = superpose_maps(
+        r"H:\TD_info\donnees\Relief\donnees_calculees\reseau_hydrographique_haute_soule.gpkg",
+        topage_path,
+        topage_layers=[None],
+    )
+    official = res["official"]

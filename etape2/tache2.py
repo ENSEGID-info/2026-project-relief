@@ -1,4 +1,3 @@
-
 from collections import defaultdict
 import os
 
@@ -365,154 +364,64 @@ def indicateurs_vallee(nom, bassin, mnt, reseau):
 
 
 # ======================================================================
-# 13. PROGRAMME PRINCIPAL
+# 13. PROGRAMME PRINCIPAL (uniquement si on lance ce fichier directement)
 # ======================================================================
 
-# Chemin du fichier des bassins versants
-
-chemin_bassins = (
-    r"H:\TD_info\donnees\Relief\donnees_originales"
-    r"\bassins_versants\Donnees_Projets_Info_1A"
-    r"\bassins_versants.shp"
-)
-
-
-# Fichiers des deux vallées
-# Les chemins de la Haute-Soule reprennent ceux de ton code initial.
-# Les chemins d'Ossau sont à vérifier sur ton ordinateur.
-
-vallees = [
-
-    (
-        "Haute_Soule",
-        "Saison_Mauleon",
-        r"H:\TD_info\donnees\Relief\donnees_calculees\mnt_saoulecuttest.tif",
-        r"H:\TD_info\donnees\Relief\donnees_calculees\reseau_hydrographique_haute_soule.gpkg"
-    ),
-
-    (
-        "Ossau",
-        "Ossau_Oloron",
-        r"H:\TD_info\donnees\Relief\donnees_calculees\mnt_ossaucuttest.tif",
-        r"H:\TD_info\donnees\Relief\donnees_calculees\reseau_hydrographique_ossau.gpkg"
-    )
-
-]
-
-
-# ======================================================================
-# 14. VERIFICATION DE L'EXISTENCE DES FICHIERS
-# ======================================================================
-
-fichiers_a_verifier = [chemin_bassins]
-
-for nom, nom_bassin, chemin_mnt, chemin_reseau in vallees:
-
-    fichiers_a_verifier.append(chemin_mnt)
-    fichiers_a_verifier.append(chemin_reseau)
-
-for chemin in fichiers_a_verifier:
-
-    if not os.path.isfile(chemin):
-
-        raise FileNotFoundError(
-            f"\nFichier introuvable : {chemin}\n"
-            "Vérifie le nom et l'emplacement du fichier."
-        )
-
-print("Tous les fichiers ont été trouvés !")
-
-
-# ======================================================================
-# 15. CALCUL DES INDICATEURS DES DEUX VALLEES
-# ======================================================================
-
-indicateurs = []
-
-for nom_vallee, nom_bassin, chemin_mnt, chemin_reseau in vallees:
-
-    print(f"\nCalcul des indicateurs pour {nom_vallee}...")
-
-    bassins, mnt, reseau = charger_donnees(
-        chemin_bassins,
-        chemin_mnt,
-        chemin_reseau
-    )
-
-    try:
-
-        # Sélection du bassin versant
-
+def selectionner_bassin(bassins, vallee, nom_bassin):
+    """Sélectionne le bassin : colonne 'vallee' (étape 1) ou, à défaut, 'nom'."""
+    if "vallee" in bassins.columns:
+        bassin = bassins[bassins["vallee"] == vallee]
+        if not bassin.empty:
+            return bassin
+    if "nom" in bassins.columns:
         bassin = bassins[bassins["nom"] == nom_bassin]
-
-        if bassin.empty:
-
-            raise ValueError(
-                f"Le bassin {nom_bassin} est introuvable "
-                "dans le fichier des bassins versants."
-            )
-
-        # Calcul de tous les indicateurs
-
-        resultat = indicateurs_vallee(
-            nom_vallee,
-            bassin,
-            mnt,
-            reseau
-        )
-
-        indicateurs.append(resultat)
-
-        print(f"Calcul terminé pour {nom_vallee}.")
-
-    finally:
-
-        mnt.close()
+        if not bassin.empty:
+            return bassin
+    raise ValueError(
+        f"Bassin introuvable (vallee={vallee!r}, nom={nom_bassin!r}). "
+        f"Colonnes disponibles : {list(bassins.columns)}"
+    )
 
 
-# ======================================================================
-# 16. CREATION DU TABLEAU COMPARATIF
-# ======================================================================
+def main():
+    # Mêmes chemins que l'étape 1
+    chemin_bassins = r"H:\TD_info\donnees\donnees_originales\bassins_versants.shp"
+    dossier_calcule = r"H:\TD_info\donnees\donnees_calculees"
 
-tableau = creer_tableau_bassins(indicateurs)
+    # (nom de la vallée, nom du bassin dans la colonne 'nom')
+    vallees = [("Haute-Soule", "Saison_Mauleon"), ("Ossau", "Ossau_Oloron")]
 
-# Remplacer les valeurs manquantes par 0 pour les nombres de tronçons
-colonnes_strahler = [
-    col for col in tableau.columns
-    if col.startswith("nb_troncons_ordre_")
-]
+    indicateurs = []
+    for vallee, nom_bassin in vallees:
+        nom = vallee.lower().replace("-", "_")
+        chemin_mnt = os.path.join(dossier_calcule, f"mnt_{nom}_decoupe.tif")
+        chemin_reseau = os.path.join(dossier_calcule, f"reseau_hydrographique_{nom}.gpkg")
 
-tableau[colonnes_strahler] = (
-    tableau[colonnes_strahler].fillna(0).astype(int)
-)
+        for chemin in (chemin_bassins, chemin_mnt, chemin_reseau):
+            if not os.path.isfile(chemin):
+                raise FileNotFoundError(f"Fichier introuvable : {chemin}")
 
-# Affichage de toutes les colonnes
+        print(f"\nCalcul des indicateurs pour {vallee}...")
+        bassins, mnt, reseau = charger_donnees(chemin_bassins, chemin_mnt, chemin_reseau)
+        try:
+            bassin = selectionner_bassin(bassins, vallee, nom_bassin)
+            indicateurs.append(indicateurs_vallee(vallee, bassin, mnt, reseau))
+        finally:
+            mnt.close()
 
-pd.set_option("display.max_columns", None)
-pd.set_option("display.width", 200)
+    tableau = creer_tableau_bassins(indicateurs)
+    colonnes_strahler = [c for c in tableau.columns if c.startswith("nb_troncons_ordre_")]
+    tableau[colonnes_strahler] = tableau[colonnes_strahler].fillna(0).astype(int)
 
-print("\n==========================================")
-print("TABLEAU COMPARATIF HAUTE-SOULE / OSSAU")
-print("==========================================\n")
+    pd.set_option("display.max_columns", None)
+    pd.set_option("display.width", 200)
+    print(tableau)
 
-print(tableau)
+    chemin_csv = os.path.join(dossier_calcule, "tableau_comparatif_vallees.csv")
+    tableau.to_csv(chemin_csv, index=False, sep=";", encoding="utf-8-sig")
+    print("Fichier créé :", chemin_csv)
+    return tableau
 
 
-# ======================================================================
-# 17. EXPORT AU FORMAT CSV
-# ======================================================================
-
-tableau.to_csv(
-    r"H:\\TD_info\\donnees\\Relief\\donnees_calculees\\tableau_comparatif_vallees.csv",
-    index=False,
-    sep=";",
-    encoding="utf-8-sig"
-)
-
-print("\n==========================================")
-print("EXPORTATION TERMINEE")
-print("==========================================")
-
-print("Fichier créé : tableau_comparatif_vallees.csv")
-print("Nombre de vallées :", len(tableau))
-print("Nombre de caractéristiques :", len(tableau.columns))
+if __name__ == "__main__":
+    main()
