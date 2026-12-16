@@ -118,10 +118,10 @@ def tracer_courbes_vallees(donnees_ossau: pd.DataFrame, donnees_haute_soule: pd.
     plt.savefig(chemin_figure, dpi=150, bbox_inches="tight")
     return fig
 
-ossau = altitudes_et_surfaces("mnt_ossaucuttest.tif")
-haute_soule = altitudes_et_surfaces("mnt_saoulecuttest.tif")
+ossau = altitudes_et_surfaces(r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_ossaucuttest.tif")
+haute_soule = altitudes_et_surfaces(r"H:\TD_info\donnees\Relief\donnees_calculees\sorties_SG1\mnt_saoulcuttest.tif")
 
-tracer_courbes_vallees(ossau, haute_soule, "courbes_hypsometriques_absolues.png")
+tracer_courbes_vallees(ossau, haute_soule, "courbes_hypsometriques.png")
 plt.show()
 
 
