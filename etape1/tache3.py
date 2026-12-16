@@ -3,11 +3,10 @@ import geopandas as gpd
 import numpy as np
 import rasterio
 import os
+from typing import Optional
 
-chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
-chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
 
-def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) -> float:
+def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str,vallee: Optional[str] = None) -> float:
     """Calculer longueur de référence du réseau hydrographique
 
     Parameters
@@ -22,7 +21,9 @@ def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) ->
     longueur_topage : float
         Longueur totale du réseau de référence BD TOPAGE sur le bassin (en m)
     """
-    contour_bassin=gpd.read_file(chemin_contour_bassin)
+    contour_bassin = gpd.read_file(chemin_contour_bassin)
+    if vallee is not None:
+        contour_bassin = contour_bassin[contour_bassin["vallee"] == vallee]
     contour_epsg4326 = contour_bassin.to_crs(epsg=4326)
     print("je suis là1")
     # Lecture du réseau BD TOPAGE (lignes des cours d'eau)
@@ -50,7 +51,7 @@ def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) ->
     return longueur_topage
 
  
-def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float) -> np.ndarray:
+def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float, seuils: Optional[np.ndarray] = None) -> np.ndarray:
     """Calculer les longueurs totales des réseaux hydrographiques pour chaque seuil
     et comparaison avec longueur_topage afin d'effectuer un classement de
     ressemblance avec longueur_topage
@@ -105,18 +106,3 @@ def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float) -> np
     tableau_classement_seuil = np.column_stack((classement, seuils[ordre], longueurs[ordre]))
     return tableau_classement_seuil
 
-chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
-chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
-longueur_topage = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
-
-"""
-dossier_sortie = r"H:\TD_info\donnees\donnees_calculees"
-nom_mnt = os.path.splitext(os.path.basename(chemin_mnt))[0]
-chemin_grille_aire_drainee = os.path.join(dossier_sortie, nom_mnt + "_aire_drainee.tif")
-determination_aire_drainee(chemin_mnt)
-extraire_reseau(chemin_mnt, tableau_classement_seuil)
-
-chemin_grille_aire_drainee = base + "_aire_drainee.tif"
-grille_aire_drainee = ""
-seuils = np.array([2, 5, 7])
-tableau_classement_seuil = fct_classement_seuil(grille_aire_drainee, longueur_topage, seuils)"""
