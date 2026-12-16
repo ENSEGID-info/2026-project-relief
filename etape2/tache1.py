@@ -1,5 +1,10 @@
 #Martin BERTHET#
 
+import geopandas as gpd
+import matplotlib.pyplot as plt
+import pandas as pd
+import pyogrio
+from matplotlib.patches import Patch
 
 def lire_bassin(chemin_contour_bassin: str, vallee: str) -> gpd.GeoDataFrame:
     """Lire le shapefile et garder uniquement la vallée demandée (Lambert 93)."""
@@ -30,33 +35,30 @@ from pathlib import Path
 folder = Path(r"H:\TD_info\donnees\Relief\donnees_originales")
 topage_path = folder / "TRONCON_HYDROGRAPHIQUE.shp"
 
-res = superpose_maps(
-    r"H:\TD_info\donnees\Relief\donnees_calculees\reseau_hydrographique_haute_soule.gpkg",
-    topage_path,
-    topage_layers=[None],
-)
-BDTOPO = res["BDTOPO"]
-
+def load(path, layer=None):
+    """Load a local file (e.g. the handmade gpkg)."""
+    return clean(gpd.read_file(path, layer=layer))
 
 def load_topage_zone(topage_path, layers, reference, margin=2000, clip=True):
     """
-    extraction BDTOPO
+    Extract from BD TOPAGE only the area covered by `reference` (a GeoDataFrame).
 
     topage_path : e.g. "zip://BD_TOPAGE.zip!dir/BD_TOPAGE.gpkg"
                   (or "zip://BD_TOPAGE.zip!dir/layer.shp" for shapefiles)
-    layers      : nom des layers si besoin
-    reference   : zone d'interet
-    margin      : marge de la zone, approx
-    clip        : ca ca sert a bien couper
-    Et bam ca renvoie un GeoDataFrame en EPSG:2154.
+    layers      : list of layer names (lines and/or water surfaces).
+                  For shapefiles, pass [None].
+    reference   : GeoDataFrame defining the area of interest (in CRS 2154)
+    margin      : buffer in metres around the reference (keep it > `tolerance`)
+    clip        : cut features exactly to the buffered area
+    Returns a GeoDataFrame in EPSG:2154.
     """
-    mask = reference.geometry.buffer(margin).union_all()  
+    mask = reference.geometry.buffer(margin).union_all()  # .unary_union on GeoPandas < 1.0
     mask_gs = gpd.GeoSeries([mask], crs=CRS)
 
     parts = []
     for layer in layers:
         layer_crs = pyogrio.read_info(topage_path, layer=layer)["crs"]
-        bbox = tuple(mask_gs.to_crs(layer_crs).total_bounds)  
+        bbox = tuple(mask_gs.to_crs(layer_crs).total_bounds)  # bbox must be in the layer's CRS
         gdf = gpd.read_file(topage_path, layer=layer, bbox=bbox)
         if gdf.empty:
             continue
@@ -77,7 +79,7 @@ def split_by_type(gdf):
 
 
 def diff_lines(l1, l2, tolerance):
-    
+    """Parts of each line layer farther than `tolerance` from the other."""
     if l1.empty or l2.empty:
         return l1.geometry, l2.geometry
     buf1 = l1.geometry.union_all().buffer(tolerance)
@@ -88,7 +90,7 @@ def diff_lines(l1, l2, tolerance):
 
 
 def diff_polygons(p1, p2, min_area):
-    
+    """Areas present in one polygon layer only, slivers removed."""
     if p1.empty or p2.empty:
         return p1.geometry, p2.geometry
     u1 = p1.geometry.union_all()
@@ -100,9 +102,14 @@ def diff_polygons(p1, p2, min_area):
     return only1, only2
 
 
-def superpose_maps(reseau_path, topage_path, topage_layers,
+def superpose_maps(handmade_path, topage_path, topage_layers,
                    handmade_layer=None, tolerance=20, min_area=100, margin=2000):
-  
+    """
+    handmade_path : the homemade gpkg
+    topage_path   : path to the BD TOPAGE file (zip:// syntax accepted)
+    topage_layers : list of BD TOPAGE layers to read (lines and/or surfaces)
+    tolerance     : metres (lines). min_area: m² (polygons). margin: metres.
+    """
     g1 = load(handmade_path, layer=handmade_layer)
     g2 = load_topage_zone(topage_path, topage_layers, reference=g1, margin=margin)
 
@@ -136,7 +143,14 @@ def superpose_maps(reseau_path, topage_path, topage_layers,
     plt.show()
 
     return {
-        "reseau": g1, "BDTOPO": g2,   # the extracted GeoDataFrames
+        "handmade": g1, "official": g2,   # the extracted GeoDataFrames
         "lines_handmade_only": line_only1, "lines_official_only": line_only2,
         "polys_handmade_only": poly_only1, "polys_official_only": poly_only2,
     }
+
+res = superpose_maps(
+    r"H:\TD_info\donnees\Relief\donnees_calculees\reseau_hydrographique_haute_soule.gpkg",  
+    topage_path,
+    topage_layers=[None],
+)
+official = res["official"]   # GeoDataFrame of the official network, cut to your area
