@@ -7,21 +7,21 @@ from rasterio.merge import merge
 from rasterio.mask import mask
 import matplotlib.pyplot as plt
 
-def lire_bassin(chemin_bassin: str, vallee: str) -> gpd.GeoDataFrame:
+def lire_bassin(chemin_contour_bassin: str, vallee: str) -> gpd.GeoDataFrame:
     """Lire le shapefile et garder uniquement la vallée demandée (Lambert 93)."""
-    bassins = gpd.read_file(chemin_bassin).to_crs("EPSG:2154")#lire le document et crs(EPSG:2154) indique qu'il est en coordonnees lambert 
+    bassins = gpd.read_file(chemin_contour_bassin).to_crs("EPSG:2154")#lire le document et crs(EPSG:2154) indique qu'il est en coordonnees lambert 
     bassin = bassins[bassins["vallee"] == vallee]#selectionne le bassin qui correspond au valee sohuaité et l'enregistre dans l'objet bassin
     return bassin
 
 
-def mnt(dossier_dalles: str, chemin_bassin: str, vallee: str, chemin_mnt: str) -> str:
+def mnt(dossier_dalles: str, chemin_contour_bassin: str, vallee: str, chemin_mnt: str) -> str:
     """Créer le MNT d'un bassin par vallée : assembler les dalles RGE ALTI 5 m.
 
     Parameters
     ----------
     dossier_dalles: str
         dossier contenant les dalles .asc (altitudes en m, Lambert 93)
-    chemin_bassin: str
+    chemin_contour_bassin: str
         chemin du shapefile des bassins
     vallee: str
         nom de la vallée, soit "Ossau" soit "Haute-Soule"
@@ -34,7 +34,7 @@ def mnt(dossier_dalles: str, chemin_bassin: str, vallee: str, chemin_mnt: str) -
         chemin du GeoTIFF créé -> localisation du MNT
     """
     # 1) lire le bassin de la vallée demandée
-    bassin = lire_bassin(chemin_bassin, vallee)# le bassin defini dans la fonction lire bassin
+    bassin = lire_bassin(chemin_contour_bassin, vallee)# le bassin defini dans la fonction lire bassin
 
     # 2) rectangle qui entoure le bassin versant
     emprise = box(*bassin.total_bounds)# box crée le rectangle et a l'interieur il y a les limites=bounds du bassiin 
@@ -68,7 +68,7 @@ def mnt(dossier_dalles: str, chemin_bassin: str, vallee: str, chemin_mnt: str) -
 # driver est le type de document que je vais enregistrer
 # height=nb de lignes et width=nb de colonnes et on le précise pour creer le tableau geotiff de la taille correcte
 #dst.write(z)ecrit les altitude dans le geotiff crée
-def decouper(chemin_mnt: str, chemin_bassin: str, vallee: str, chemin_decoupe: str) -> str:
+def decouper(chemin_mnt: str, chemin_contour_bassin: str, vallee: str, chemin_decoupe: str) -> str:
     """Découper le MNT selon le contour du bassin.
 
     Parameters
@@ -87,7 +87,7 @@ def decouper(chemin_mnt: str, chemin_bassin: str, vallee: str, chemin_decoupe: s
     chemin_decoupe: str
         chemin du GeoTIFF découpé -> MNT final du bassin
     """
-    bassin = lire_bassin(chemin_bassin, vallee)
+    bassin = lire_bassin(chemin_contour_bassin, vallee)
 
     with rasterio.open(chemin_mnt) as src:#j'ouvre mon mnt créee et je le nomme src (source)
         z, transform = mask(src, bassin.geometry, crop=True, nodata=src.nodata)
@@ -103,9 +103,9 @@ def decouper(chemin_mnt: str, chemin_bassin: str, vallee: str, chemin_decoupe: s
 
     return chemin_decoupe
 
-def visualiser(chemin_decoupe: str, chemin_bassin: str, vallee: str) -> None:
+def visualiser(chemin_decoupe: str, chemin_contour_bassin: str, vallee: str) -> None:
     """Afficher le MNT découpé avec le contour du bassin."""
-    bassin = lire_bassin(chemin_bassin, vallee)
+    bassin = lire_bassin(chemin_contour_bassin, vallee)
 
     with rasterio.open(chemin_decoupe) as src:
         z = src.read(1, masked=True)#lire le contour du bassin et cacher/ enlever les endroits où on n'a pas de donnees
@@ -120,15 +120,15 @@ def visualiser(chemin_decoupe: str, chemin_bassin: str, vallee: str) -> None:
 # pour tout le programme
 dossier_dalles = "H:\\TD_info\\donnees\\donnees_originales\\DEM\\DEM\\RGEALTI_2-0_5M_ASC_LAMB93-IGN69_D064_2021-04-19\\RGEALTI\\1_DONNEES_LIVRAISON_2021-10-00009"
 chemin_bassin = "H:\\TD_info\\donnees\\donnees_originales\\bassins_versants.shp"
-sortie_commun = "H:\\TD_info\\donnees\\donnees_calculees\\sorties_SG1\\"
+sortie_commun = "H:\\TD_info\\donnees\\donnees_calculees\\"
 
 # MNT assemblés
-mnt_ossau = mnt(dossier_dalles, chemin_bassin, "Ossau", sortie_commun + "mnt_ossautest.tif")
-mnt_soule = mnt(dossier_dalles, chemin_bassin, "Haute-Soule", sortie_commun + "mnt_saouletest.tif")
+mnt_ossau = mnt(dossier_dalles, chemin_contour_bassin, "Ossau", sortie_commun + "mnt_ossautest.tif")
+mnt_soule = mnt(dossier_dalles, chemin_contour_bassin, "Haute-Soule", sortie_commun + "mnt_saouletest.tif")
 
 # MNT découpés
-mnt_coupe_ossau = decouper(mnt_ossau, chemin_bassin, "Ossau", sortie_commun + "mnt_ossaucuttest.tif")
-mnt_coupe_soule = decouper(mnt_soule, chemin_bassin, "Haute-Soule", sortie_commun + "mnt_saoulecuttest.tif")
+mnt_coupe_ossau = decouper(mnt_ossau, chemin_contour_bassin, "Ossau", sortie_commun + "mnt_ossaucuttest.tif")
+mnt_coupe_soule = decouper(mnt_soule, chemin_contour_bassin, "Haute-Soule", sortie_commun + "mnt_saoulecuttest.tif")
 #visualiser
-visualiser(mnt_coupe_ossau, chemin_bassin, "Ossau")
-visualiser(mnt_coupe_soule, chemin_bassin,"Haute-Soule" )
+visualiser(mnt_coupe_ossau, chemin_contour_bassin, "Ossau")
+visualiser(mnt_coupe_soule, chemin_contour_bassin,"Haute-Soule" )

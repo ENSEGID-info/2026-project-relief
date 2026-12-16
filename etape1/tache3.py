@@ -1,13 +1,8 @@
-# -*- coding: utf-8 -*-
-"""
-Éditeur de Spyder
-
-Ceci est un script temporaire.
-"""
-
+#pierre
 import geopandas as gpd
 import numpy as np
 import rasterio
+import os
 
 chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
 chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
@@ -51,13 +46,11 @@ def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str) ->
     # Somme des longueurs (m)
     longueur_topage = float(topage_bassin.geometry.length.sum())
     print("je suis là2")
-    longueur_topage = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
     print (longueur_topage)
     return longueur_topage
 
  
-def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float,
-                         seuils: np.ndarray = None) -> np.ndarray:
+def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float) -> np.ndarray:
     """Calculer les longueurs totales des réseaux hydrographiques pour chaque seuil
     et comparaison avec longueur_topage afin d'effectuer un classement de
     ressemblance avec longueur_topage
@@ -97,7 +90,7 @@ def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float,
         seuils = np.logspace(np.log10(10 * taille_pixel ** 2),
                              np.log10(aire_max / 2), 50)
     seuils = np.asarray(seuils, dtype=float)
-
+    print("je suis la3")
     # Longueur du réseau pour chaque seuil : nombre de pixels "rivière"
     # (aire drainée >= seuil) multiplié par la taille du pixel
     longueurs = np.array([np.count_nonzero(aire >= s) * taille_pixel
@@ -109,10 +102,21 @@ def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float,
     classement = np.arange(1, len(seuils) + 1)
 
     # Colonnes : classement, seuil (m2), longueur totale du réseau (m)
-    tableau_classement_seuil = np.column_stack(
-        (classement, seuils[ordre], longueurs[ordre])
-    )
+    tableau_classement_seuil = np.column_stack((classement, seuils[ordre], longueurs[ordre]))
     return tableau_classement_seuil
 
 chemin_BD_TOPAGE = "H:/TD_info/donnees/SANDRE-EAU-FRANCE/SANDRE-EAU-FRANCE/TronconHydrographique_Topage2023/TronconHydrographique_Topage2023.shp"
 chemin_contour_bassin = "H:/TD_info/donnees/bassins_versants.shp"
+longueur_topage = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin)
+
+"""
+dossier_sortie = r"H:\TD_info\donnees\donnees_calculees"
+nom_mnt = os.path.splitext(os.path.basename(chemin_mnt))[0]
+chemin_grille_aire_drainee = os.path.join(dossier_sortie, nom_mnt + "_aire_drainee.tif")
+determination_aire_drainee(chemin_mnt)
+extraire_reseau(chemin_mnt, tableau_classement_seuil)
+
+chemin_grille_aire_drainee = base + "_aire_drainee.tif"
+grille_aire_drainee = ""
+seuils = np.array([2, 5, 7])
+tableau_classement_seuil = fct_classement_seuil(grille_aire_drainee, longueur_topage, seuils)"""
