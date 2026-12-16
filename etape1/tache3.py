@@ -24,30 +24,21 @@ def calcul_longueur_topage(chemin_BD_TOPAGE: str, chemin_contour_bassin: str,val
     contour_bassin = gpd.read_file(chemin_contour_bassin)
     if vallee is not None:
         contour_bassin = contour_bassin[contour_bassin["vallee"] == vallee]
-    contour_epsg4326 = contour_bassin.to_crs(epsg=4326)
-    print("je suis là1")
-    # Lecture du réseau BD TOPAGE (lignes des cours d'eau)
-    topage = gpd.read_file(chemin_BD_TOPAGE,mask=contour_epsg4326.union_all())
-    print (topage)
-    
-    print("je suis là1")
+    # Lecture du réseau BD TOPAGE ; geopandas reprojette le masque dans le CRS du fichier
+    topage = gpd.read_file(chemin_BD_TOPAGE, mask=contour_bassin)
+
     # Tout passer en Lambert 93 pour que les longueurs soient en mètres
     if topage.crs is None:
         raise ValueError("La BD TOPAGE n'a pas de système de coordonnées défini.")
     topage = topage.to_crs(epsg=2154)
     contour = contour_bassin.to_crs(epsg=2154)
-    print("je suis là1")
 
     # Ne garder que les tronçons situés dans le bassin (découpés au contour)
     topage_bassin = gpd.clip(topage, contour)
     topage_bassin = topage_bassin[~topage_bassin.geometry.is_empty]
-    print(topage_bassin)
-    print("je suis là1")
 
     # Somme des longueurs (m)
     longueur_topage = float(topage_bassin.geometry.length.sum())
-    print("je suis là2")
-    print (longueur_topage)
     return longueur_topage
 
  
@@ -91,7 +82,6 @@ def fct_classement_seuil(grille_aire_drainee: str, longueur_topage: float, seuil
         seuils = np.logspace(np.log10(10 * taille_pixel ** 2),
                              np.log10(aire_max / 2), 50)
     seuils = np.asarray(seuils, dtype=float)
-    print("je suis la3")
     # Longueur du réseau pour chaque seuil : nombre de pixels "rivière"
     # (aire drainée >= seuil) multiplié par la taille du pixel
     longueurs = np.array([np.count_nonzero(aire >= s) * taille_pixel

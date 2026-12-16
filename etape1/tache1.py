@@ -53,9 +53,13 @@ def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray, chemi
     
         reseau_hydrographique = reseau.to_geodataframe()
         reseau_hydrographique = reseau_hydrographique.set_crs("EPSG:2154", allow_override=True)
+        # topotoolbox place les sommets au coin haut-gauche des pixels : on recentre
+        demi = mnt.cellsize / 2
+        reseau_hydrographique["geometry"] = reseau_hydrographique.translate(demi, -demi)
+        reseau_hydrographique["seuil_m2"] = seuil_m2  # relu par l'étape 2
         reseau_hydrographique["id"] = np.arange(len(reseau_hydrographique))
         reseau_hydrographique["longueur_reseau"] = reseau_hydrographique.geometry.length
-        reseau_hydrographique = reseau_hydrographique[["id", "longueur_reseau", "geometry"]]
+        reseau_hydrographique = reseau_hydrographique[["id", "longueur_reseau", "seuil_m2", "geometry"]]
         reseau_hydrographique.to_file(chemin_reseau_hydrographique, driver="GPKG")
         return reseau_hydrographique
 

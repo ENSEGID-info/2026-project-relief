@@ -19,6 +19,7 @@ def etape1_main(vallee: str = "Ossau"):
     chemin_contour_bassin = r"H:\TD_info\donnees\donnees_originales\bassins_versants.shp"
     chemin_BD_TOPAGE = r"H:\TD_info\donnees\donnees_originales\SANDRE-EAU-FRANCE\SANDRE-EAU-FRANCE\TronconHydrographique_Topage2023\TronconHydrographique_Topage2023.shp"
     dossier_sortie = r"H:\TD_info\donnees\donnees_calculees"
+    os.makedirs(dossier_sortie, exist_ok=True)
     chemin_mnt = os.path.join(dossier_sortie, f"mnt_{nom}.tif")
     chemin_decoupe = os.path.join(dossier_sortie, f"mnt_{nom}_decoupe.tif")
 
@@ -28,8 +29,8 @@ def etape1_main(vallee: str = "Ossau"):
     longueur_topage = calcul_longueur_topage(chemin_BD_TOPAGE, chemin_contour_bassin, vallee)
     grille_aire_drainee = determination_aire_drainee(chemin_decoupe)
     tableau_classement_seuil = fct_classement_seuil(grille_aire_drainee, longueur_topage)
-    reseau_hydrographique = extraire_reseau(chemin_decoupe, tableau_classement_seuil)
-    reseau_hydrographique.to_file(os.path.join(dossier_sortie, f"reseau_hydrographique_{nom}.gpkg"), driver="GPKG")
+    chemin_reseau = os.path.join(dossier_sortie, f"reseau_hydrographique_{nom}.gpkg")
+    extraire_reseau(chemin_decoupe, tableau_classement_seuil, chemin_reseau)
 
     figure1 = construction_figure(tableau_classement_seuil, longueur_topage)
     figure1.savefig(os.path.join(dossier_sortie, f"figure1_{nom}.png"), dpi=200)
@@ -38,10 +39,9 @@ def etape1_main(vallee: str = "Ossau"):
 
 
 if __name__ == "__main__":
-    etape1_main()
+    for v in ("Ossau", "Haute-Soule"):
+        etape1_main(v)
 
-#Pour executer tous les fichiers taches de étape1 :
-"""
-%cd H:\TD_info\2026-project-relief
-%run -m etape1.etape1
-"""
+# Pour exécuter l'étape 1 :
+#   %cd H:\TD_info\2026-project-relief
+#   %run -m etape1.etape1
