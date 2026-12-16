@@ -36,6 +36,7 @@ def etape3_main():
         chemins_mnt[vallee] = os.path.join(dossier_entree, f"mnt_{nom}_decoupe.tif")
         # determination_aire_drainee nomme la grille : <nom du MNT>_aire_drainee.tif
         chemins_aire[vallee] = os.path.join(dossier_entree, f"mnt_{nom}_decoupe_aire_drainee.tif")
+        chemins_csv[vallee] = os.path.join(dossier_entree, "sorties_SG2", f"tableau_bassin_{nom}.csv")
         chemin_reseau = os.path.join(dossier_entree, f"reseau_hydrographique_{nom}.gpkg")
 
         # Vérifie que tous les fichiers d'entrée existent avant de calculer
@@ -44,6 +45,11 @@ def etape3_main():
                 raise FileNotFoundError(f"Fichier manquant : {chemin}")
 
         reseaux[vallee] = gpd.read_file(chemin_reseau)
+
+    # 9. Tableau comparatif
+    tableau = tableau_comparatif(chemins_csv["Ossau"], chemins_csv["Haute-Soule"])
+    tableau.to_csv(os.path.join(dossier_sortie, "comparaison_vallees.csv"), sep=";", encoding="utf-8-sig")
+    print(tableau)
 
     # 10 et 11. Profils en long et relations pente-aire
     produire_figures(reseaux, chemins_mnt, chemins_aire, dossier_sortie)

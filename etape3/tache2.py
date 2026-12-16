@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import rasterio
 from rasterio.features import rasterize
-from shapely.ops import linemerge
+from shapely.geometry import LineString
 
 # 10. Profils en long des cours d'eau principaux
 
@@ -34,22 +34,23 @@ def extraire_profil_principal(reseau_hydrographique: gpd.GeoDataFrame, chemin_mn
         cours d'eau et non à vol d'oiseau) et altitude (m). Un point tous
         les 1 pixel de MNT environ.
     """
-    lignes = list(reseau_hydrographique.explode(index_parts=False).geometry)
+    lignes = reseau_hydrographique.explode(index_parts=False).geometry
 
+    # un nœud par sommet : un affluent peut rejoindre le milieu d'une ligne
     G = nx.Graph()
-    for i, ligne in enumerate(lignes):
-        G.add_edge(ligne.coords[0], ligne.coords[-1], longueur=ligne.length, i=i)
+    for ligne in lignes:
+        pts = list(ligne.coords)
+        for a, b in zip(pts, pts[1:]):
+            G.add_edge(a, b, longueur=np.hypot(b[0] - a[0], b[1] - a[1]))
+    G = G.subgraph(max(nx.connected_components(G), key=len))  # réseau principal
     bouts = [n for n, nb_voisins in G.degree if nb_voisins == 1]
 
     with rasterio.open(chemin_mnt) as mnt:
-        sortie = bouts[np.argmin([v[0] for v in mnt.sample(bouts)])]
+        z_bouts = np.ma.array([v[0] for v in mnt.sample(bouts, masked=True)])
+        sortie = bouts[int(z_bouts.argmin(fill_value=np.inf))]
         distance, chemins = nx.single_source_dijkstra(G, sortie, weight="longueur")
         source = max(bouts, key=lambda n: distance.get(n, 0))
-
-        noeuds = chemins[source]
-        cours = linemerge([lignes[G[a][b]["i"]] for a, b in zip(noeuds, noeuds[1:])])
-        if cours.coords[0] != sortie:
-            cours = cours.reverse()
+        cours = LineString(chemins[source])  # orienté de l'exutoire vers la source
 
         distances = np.arange(0, cours.length, mnt.res[0])
         points = [cours.interpolate(d).coords[0] for d in distances]
