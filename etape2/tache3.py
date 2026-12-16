@@ -1,7 +1,6 @@
 #Freia CHERIT*
 #Extraction des données de tronçons de cours d’eau et carte des ordres de Strahler#
 
-import geopandas as gpd 
 import pandas as pd 
 import numpy as np 
 import rasterio as ra
@@ -13,7 +12,7 @@ import matplotlib.pyplot as plt
 def extraire_reseau(chemin_mnt: str, tableau_classement_seuil: np.ndarray):
         tableau = np.asarray(tableau_classement_seuil, dtype=float)
         seuil_m2 = tableau[np.argmin(tableau[:, 0]), 1]
-    
+
         mnt = ttb.read_tif(chemin_mnt)
         ecoulement = ttb.FlowObject(mnt)
         reseau = ttb.StreamObject(ecoulement, units="m2", threshold=seuil_m2)
@@ -188,7 +187,7 @@ def carte_ordres_Strahler(troncons, chemin_mnt, titre="", fichier=None):
 
 
 
-
+##             RESULTATS AFFICHES
 
 
 

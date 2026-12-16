@@ -1,55 +1,73 @@
 #Martin BERTHET#
 
 
-def superpose_maps(reseau_hydrographique : gpd.GeoDataFrame, chemin_BD_TOPAGE : str) -> Carte_des_diffs : gpd.GeoDataFrame
-    """Superpose les réseaux hydrographiques et met en évidence les différences.
-   
-    Parameters
-    ----------
-    reseau_hydrographique : gpd.GeoDataFrame
-        chemin du réseau hydro
-    CoursEau_Topage2023 : str
-        lignes extraites du réseau hydro du MNT
-       
-#Le programme parcourt les lignes de réseau et enregistre les différences de vecteur. Il peut reconstruire une carte où ces différences sont soulignées.
-       
-    Returns
-    -------
-    Carte_des_diffs : gpd.GeoDataFrame
-        superposition des deux réseaux, liste des lignes différentes
-    """
-    pass
-
-import geopandas as gpd 
-
-def superpose_maps(geod1,geod2):
-    import BD_TOPAGE
-    import reseau_hydrographique
+def lire_bassin(chemin_contour_bassin: str, vallee: str) -> gpd.GeoDataFrame:
+    """Lire le shapefile et garder uniquement la vallée demandée (Lambert 93)."""
+    bassins = gpd.read_file(chemin_contour_bassin).to_crs("EPSG:2154")#lire le document et crs(EPSG:2154) indique qu'il est en coordonnees lambert 
+    bassin = bassins[bassins["vallee"] == vallee]#selectionne le bassin qui correspond au valee sohuaité et l'enregistre dans l'objet bassin
+    return bassin
     
-    geod1 = gpd.read_file(BD_TOPAGE.get_path("reseau_hydro"))
-    geod2 = gpd.read_file(reseau_hydrographique.get_path("reseau_hydrographique"))
-    geod1temoin=geod1
-    diff = geod1.overlay(geod2, how='symmetric_difference')
-    
-    ax = diff.plot(cmap='tab10')
-    geod1.plot(ax=ax, facecolor='none', edgecolor='k');
-    geod2.plot(ax=ax, facecolor='none', edgecolor='k');
-    geod1temoin.plot(ax=ax, facecolor='none', edgecolor='k');
-
-#%%
 
 
 import geopandas as gpd
 import matplotlib.pyplot as plt
+import pandas as pd
+import pyogrio
+from matplotlib.patches import Patch
 
-CRS = 2154  # Lambert-93, in metres
+CRS = 2154  # Lambert-93 en metres
 
 
-def load(path):
-    gdf = gpd.read_file(path).to_crs(epsg=CRS)
+def clean(gdf):
+    gdf = gdf.to_crs(epsg=CRS)
     gdf = gdf[gdf.geometry.notna() & ~gdf.geometry.is_empty].copy()
-    gdf["geometry"] = gdf.geometry.make_valid()
+    gdf["geometrie"] = gdf.geometry.make_valid()
     return gdf
+
+
+from pathlib import Path
+
+folder = Path(r"H:\TD_info\donnees\Relief\donnees_originales")
+topage_path = folder / "TRONCON_HYDROGRAPHIQUE.shp"
+
+res = superpose_maps(
+    r"H:\TD_info\donnees\Relief\donnees_calculees\reseau_hydrographique_haute_soule.gpkg",
+    topage_path,
+    topage_layers=[None],
+)
+BDTOPO = res["BDTOPO"]
+
+
+def load_topage_zone(topage_path, layers, reference, margin=2000, clip=True):
+    """
+    extraction BDTOPO
+
+    topage_path : e.g. "zip://BD_TOPAGE.zip!dir/BD_TOPAGE.gpkg"
+                  (or "zip://BD_TOPAGE.zip!dir/layer.shp" for shapefiles)
+    layers      : nom des layers si besoin
+    reference   : zone d'interet
+    margin      : marge de la zone, approx
+    clip        : ca ca sert a bien couper
+    Et bam ca renvoie un GeoDataFrame en EPSG:2154.
+    """
+    mask = reference.geometry.buffer(margin).union_all()  
+    mask_gs = gpd.GeoSeries([mask], crs=CRS)
+
+    parts = []
+    for layer in layers:
+        layer_crs = pyogrio.read_info(topage_path, layer=layer)["crs"]
+        bbox = tuple(mask_gs.to_crs(layer_crs).total_bounds)  
+        gdf = gpd.read_file(topage_path, layer=layer, bbox=bbox)
+        if gdf.empty:
+            continue
+        gdf = clean(gdf)
+        if clip:
+            gdf = gpd.clip(gdf, mask)
+        parts.append(gdf)
+
+    if not parts:
+        return gpd.GeoDataFrame(geometry=[], crs=CRS)
+    return gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=CRS)
 
 
 def split_by_type(gdf):
@@ -59,7 +77,7 @@ def split_by_type(gdf):
 
 
 def diff_lines(l1, l2, tolerance):
-    """Parts of each line layer farther than `tolerance` from the other."""
+    
     if l1.empty or l2.empty:
         return l1.geometry, l2.geometry
     buf1 = l1.geometry.union_all().buffer(tolerance)
@@ -70,7 +88,7 @@ def diff_lines(l1, l2, tolerance):
 
 
 def diff_polygons(p1, p2, min_area):
-    """Areas present in one polygon layer only, slivers removed."""
+    
     if p1.empty or p2.empty:
         return p1.geometry, p2.geometry
     u1 = p1.geometry.union_all()
@@ -82,9 +100,12 @@ def diff_polygons(p1, p2, min_area):
     return only1, only2
 
 
-def superpose_maps(path1, path2, tolerance=20, min_area=100):
-    """tolerance: metres (lines). min_area: m² (polygons)."""
-    g1, g2 = load(path1), load(path2)
+def superpose_maps(reseau_path, topage_path, topage_layers,
+                   handmade_layer=None, tolerance=20, min_area=100, margin=2000):
+  
+    g1 = load(handmade_path, layer=handmade_layer)
+    g2 = load_topage_zone(topage_path, topage_layers, reference=g1, margin=margin)
+
     l1, p1 = split_by_type(g1)
     l2, p2 = split_by_type(g2)
 
@@ -107,16 +128,15 @@ def superpose_maps(path1, path2, tolerance=20, min_area=100):
     if len(line_only1): line_only1.plot(ax=ax, color="red", linewidth=1.5)
     if len(line_only2): line_only2.plot(ax=ax, color="blue", linewidth=1.5)
 
-    # Legend with manual handles (reliable for mixed geometries)
-    from matplotlib.patches import Patch
     ax.legend(handles=[
-        Patch(color="red", label="Handmade only"),
-        Patch(color="blue", label="Official only"),
+        Patch(color="red", label="Réseau extrait"),
+        Patch(color="blue", label="Réseau BD_TOPO"),
     ])
-    ax.set_title("Differences between the two hydrographic networks")
+    ax.set_title("Différences de mapping : bleu ressort=erreur")
     plt.show()
 
     return {
+        "reseau": g1, "BDTOPO": g2,   # the extracted GeoDataFrames
         "lines_handmade_only": line_only1, "lines_official_only": line_only2,
         "polys_handmade_only": poly_only1, "polys_official_only": poly_only2,
     }
